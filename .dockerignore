@@ -7,3 +7,5 @@ data
 *.sqlite*
 test
 config.yml
+bmw-prod*.yml
+*.prod.yml

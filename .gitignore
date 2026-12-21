@@ -6,3 +6,5 @@ data
 .env.*
 !.env.example
 config.yml
+bmw-prod*.yml
+*.prod.yml
