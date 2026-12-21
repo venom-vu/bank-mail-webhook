@@ -1,0 +1,29 @@
+# Copy to config.yml. ${NAME} is replaced from the environment (see .env.example);
+# the service refuses to start if a referenced variable is missing.
+
+imap:
+  host: imap.gmail.com
+  port: 993
+  secure: true
+  user: you@gmail.com
+  password: ${IMAP_PASSWORD}      # an app password, never your account password
+  mailbox: INBOX
+  pollIntervalSeconds: 60         # fallback poll in case IDLE silently dies
+  backfillDays: 0                 # first start only: also process bank mail from the last N days (0 = only new mail)
+
+banks: [sacombank, acb]           # enabled bank parsers (sacombank, acb)
+emitDirections: [in]              # add "out" to also forward outgoing transfers
+
+webhooks:
+  - name: flowxis
+    url: https://example.com/hooks/bank
+    secret: ${FLOWXIS_WEBHOOK_SECRET}   # at least 16 characters
+    pattern: 'FLX-?(\d{6})'             # optional; case-insensitive; capture group 1 (if any) becomes matched_code
+    deliverUnmatched: false             # also send transactions the pattern does not match (matched_code = null)
+    includeRaw: false                   # add raw_content (the bank's unmodified description, may include the sender's name)
+    maxAttempts: 8
+    baseDelaySeconds: 30
+    timeoutSeconds: 10
+
+database:
+  path: ./data/bmw.sqlite         # inside Docker this is /app/data (a volume)
