@@ -22,11 +22,11 @@ async function seed(over: { messageId?: string; rawContent?: string; content?: s
   await store.ingest({
     bank: 'sacombank', messageId: over.messageId ?? '<m1@ses>', from: 'info@sacombank.com.vn', receivedAt: at, sourceRef: 'uid-1', now: at,
     txn: {
-      direction: over.direction ?? 'in', amount: over.amount ?? 3000, currency: 'VND', content: over.content ?? 'FLX123456',
-      rawContent: over.rawContent ?? 'FLX123456 CKN 1 A - NGUYEN VAN A - Ngan hang Y', accountSuffix: '2004',
+      direction: over.direction ?? 'in', amount: over.amount ?? 3000, currency: 'VND', content: over.content ?? 'ORD123456',
+      rawContent: over.rawContent ?? 'ORD123456 CKN 1 A - NGUYEN VAN A - Ngan hang Y', accountSuffix: '2004',
       occurredAt: new Date('2026-12-20T04:50:00Z'),
     },
-    deliveries: over.deliveries ?? [{ webhook: 'flowxis', matchedCode: 'FLX123456' }],
+    deliveries: over.deliveries ?? [{ webhook: 'my-app', matchedCode: 'ORD123456' }],
   });
 }
 
@@ -43,7 +43,7 @@ describe('txns / txn', () => {
     const lines = text.split('\n');
     expect(lines[0]).toMatch(/^ID\s+TIME \(\+07:00\)\s+DIR\s+AMOUNT\s+BANK\s+CONTENT$/);
     expect(lines[1]).toMatch(/^2\s+2026-12-20T11:50:00\+07:00\s+OUT\s+-1,500,000 VND\s+sacombank\s+tra tien$/);
-    expect(lines[2]).toMatch(/^1\s+.*IN\s+\+3,000 VND\s+sacombank\s+FLX123456$/);
+    expect(lines[2]).toMatch(/^1\s+.*IN\s+\+3,000 VND\s+sacombank\s+ORD123456$/);
     expect(text).not.toContain('NGUYEN');
   });
 
@@ -68,12 +68,12 @@ describe('txns / txn', () => {
   });
 
   it('shows one transaction with its deliveries', async () => {
-    await seed({ deliveries: [{ webhook: 'flowxis', matchedCode: 'FLX123456' }, { webhook: 'audit', matchedCode: null }] });
+    await seed({ deliveries: [{ webhook: 'my-app', matchedCode: 'ORD123456' }, { webhook: 'audit', matchedCode: null }] });
     const { code, text } = await run('txn', '1');
     expect(code).toBe(0);
     expect(text).toContain('amount:   +3,000 VND');
     expect(text).toContain('account:  ****2004');
-    expect(text).toMatch(/flowxis\s+pending/);
+    expect(text).toMatch(/my-app\s+pending/);
     expect(text).toMatch(/audit\s+pending/);
     expect(text).not.toContain('raw:');
   });
@@ -86,7 +86,7 @@ describe('txns / txn', () => {
 
 describe('terminal safety', () => {
   it('strips control characters from attacker-controlled text in every table', async () => {
-    const evil = 'FLX123456\u001b[2J\u001b]0;pwned\u0007 hello\r\nFAKE ROW';
+    const evil = 'ORD123456\u001b[2J\u001b]0;pwned\u0007 hello\r\nFAKE ROW';
     await seed({ content: evil, rawContent: evil });
     await store.recordMail({ messageId: '<x@y>', from: 'a\u001b[31m@b.c', status: 'rejected', reason: 'r\u001b[0m', receivedAt: at });
     for (const args of [['txns'], ['txns', '--raw'], ['txn', '1', '--raw'], ['mails']]) {
@@ -125,7 +125,7 @@ describe('deliveries / replay', () => {
   it('lists deliveries by status', async () => {
     await seed();
     await kill(1);
-    expect((await run('deliveries', '--status', 'dead')).text).toMatch(/1\s+#1\s+flowxis\s+dead\s+3\s+.*http 404/);
+    expect((await run('deliveries', '--status', 'dead')).text).toMatch(/1\s+#1\s+my-app\s+dead\s+3\s+.*http 404/);
     expect((await run('deliveries', '--status', 'pending')).text).toBe('No deliveries.');
     expect((await run('deliveries', '--status', 'x')).code).toBe(2);
   });
@@ -134,7 +134,7 @@ describe('deliveries / replay', () => {
     await seed();
     await kill(1);
     const r = await run('replay', '1');
-    expect(r).toMatchObject({ code: 0, text: 'Delivery 1: queued (flowxis)' });
+    expect(r).toMatchObject({ code: 0, text: 'Delivery 1: queued (my-app)' });
     expect(await store.getDelivery(1)).toMatchObject({ status: 'pending', attempts: 0, nextAttemptAt: at.toISOString() });
     expect((await store.claimDue(at, 10)).map((d) => d.id)).toEqual([1]);
   });
@@ -166,7 +166,7 @@ describe('deliveries / replay', () => {
     await kill(3);
     const r = await run('replay', '--dead');
     expect(r.code).toBe(0);
-    expect(r.text).toBe('Delivery 3: queued (flowxis)\nDelivery 1: queued (flowxis)');
+    expect(r.text).toBe('Delivery 3: queued (my-app)\nDelivery 1: queued (my-app)');
     expect(await store.listDeliveries({ status: 'dead' })).toHaveLength(0);
     expect((await run('replay', '--dead')).text).toBe('No dead deliveries.');
   });

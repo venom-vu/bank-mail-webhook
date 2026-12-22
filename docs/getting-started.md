@@ -47,7 +47,7 @@ Edit `config.yml` and change at least:
 | `webhooks[].name` | Any unique name |
 | `webhooks[].url` | Your receiver's URL |
 | `webhooks[].secret` | `${...}` of the variable you put in `.env` |
-| `webhooks[].pattern` | Regex for your order codes, e.g. `FLX\d{6}` |
+| `webhooks[].pattern` | Regex for your order codes, e.g. `ORD\d{6}` |
 
 All keys are explained in [configuration.md](configuration.md). `config.yml` and `.env` are git-ignored; never commit them.
 
@@ -74,7 +74,7 @@ The first start records the newest mail as the starting point, so **only mail ar
 
 ## 5. Make a real test transfer
 
-1. Transfer a small amount to the monitored account, with your order code in the description (e.g. `FLX123456`).
+1. Transfer a small amount to the monitored account, with your order code in the description (e.g. `ORD123456`).
 2. Wait for the bank's e-mail (can take from seconds to a few minutes).
 3. Check what happened:
 

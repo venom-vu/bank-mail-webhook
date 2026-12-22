@@ -8,15 +8,15 @@ import type { StoredTransaction } from '../../src/store/types.js';
 const cfg = parseConfig({
   imap: { host: 'h', user: 'u', password: 'p' },
   banks: ['sacombank'],
-  webhooks: [{ name: 'flowxis', url: 'https://example.com/hook', secret: '0123456789abcdef', timeoutSeconds: 1 }],
+  webhooks: [{ name: 'my-app', url: 'https://example.com/hook', secret: '0123456789abcdef', timeoutSeconds: 1 }],
 }).webhooks[0]!;
 
 const stored: StoredTransaction = {
   id: 1, txnId: 'm1@ses', messageId: '<m1@ses>', bank: 'sacombank', direction: 'in', amount: 3000, currency: 'VND',
-  content: 'FLX123456', rawContent: 'FLX123456 CKN 1 A - NGUYEN VAN A - Ngan hang Y', accountSuffix: '2004',
+  content: 'ORD123456', rawContent: 'ORD123456 CKN 1 A - NGUYEN VAN A - Ngan hang Y', accountSuffix: '2004',
   occurredAt: '2026-12-20T03:50:00.000Z', receivedAt: '2026-12-20T04:51:00.000Z', sourceRef: 'uid-1',
 };
-const event = buildEvent(stored, 'FLX123456', false);
+const event = buildEvent(stored, 'ORD123456', false);
 
 const respond = (status: number) => async () => new Response(null, { status });
 

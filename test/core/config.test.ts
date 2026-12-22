@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { expandEnv, inlineConfigText, loadConfig, loadServiceConfig, parseConfig, parseConfigYaml } from '../../src/core/config.js';
 
-const hook = { name: 'flowxis', url: 'https://example.com/hook', secret: '0123456789abcdef' };
+const hook = { name: 'my-app', url: 'https://example.com/hook', secret: '0123456789abcdef' };
 const valid = {
   imap: { host: 'imap.gmail.com', user: 'a@b.c', password: 'app-password' },
   banks: ['sacombank'],
@@ -25,7 +25,7 @@ describe('parseConfig', () => {
     expect(() => parseConfig({ ...valid, webhooks: [{ ...hook, pattern: '(' }] })).toThrow();
   });
   it('rejects duplicate webhook names', () => {
-    expect(() => parseConfig({ ...valid, webhooks: [hook, { ...hook, name: 'FlowXis' }] })).toThrow(/duplicate/);
+    expect(() => parseConfig({ ...valid, webhooks: [hook, { ...hook, name: 'My-App' }] })).toThrow(/duplicate/);
   });
   it('requires at least one bank and one webhook', () => {
     expect(() => parseConfig({ ...valid, banks: [] })).toThrow();
@@ -40,7 +40,7 @@ describe('expandEnv / loadConfig', () => {
   });
   it('loads the example config', () => {
     const c = loadConfig('config.example.yml', { IMAP_PASSWORD: 'pw', WEBHOOK_SECRET: '0123456789abcdef' });
-    expect(c.webhooks[0]?.pattern).toBe('FLX-?(\\d{6})');
+    expect(c.webhooks[0]?.pattern).toBe('ORD-?(\\d{6})');
   });
   it('loads a file from disk', () => {
     const dir = mkdtempSync(join(tmpdir(), 'bmw-'));

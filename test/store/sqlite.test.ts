@@ -11,8 +11,8 @@ const txn = (over: Partial<BankTransaction> = {}): BankTransaction => ({
   direction: 'in',
   amount: 3000,
   currency: 'VND',
-  content: 'FLX123456',
-  rawContent: 'FLX123456 CKN 1 A - X - Ngan hang Y',
+  content: 'ORD123456',
+  rawContent: 'ORD123456 CKN 1 A - X - Ngan hang Y',
   accountSuffix: '2004',
   occurredAt: new Date('2026-12-20T04:50:00Z'),
   ...over,
@@ -25,7 +25,7 @@ const input = (over: Partial<IngestInput> = {}): IngestInput => ({
   receivedAt: new Date('2026-12-20T04:51:00Z'),
   sourceRef: 'uid-1',
   txn: txn(),
-  deliveries: [{ webhook: 'flowxis', matchedCode: 'FLX123456' }],
+  deliveries: [{ webhook: 'my-app', matchedCode: 'ORD123456' }],
   ...over,
 });
 

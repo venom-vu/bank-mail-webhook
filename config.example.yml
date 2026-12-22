@@ -18,7 +18,7 @@ webhooks:
   - name: my-app
     url: https://example.com/hooks/bank
     secret: ${WEBHOOK_SECRET}           # at least 16 characters
-    pattern: 'FLX-?(\d{6})'             # optional; case-insensitive; capture group 1 (if any) becomes matched_code
+    pattern: 'ORD-?(\d{6})'             # optional; case-insensitive; capture group 1 (if any) becomes matched_code
     deliverUnmatched: false             # also send transactions the pattern does not match (matched_code = null)
     includeRaw: false                   # add raw_content (the bank's unmodified description, may include the sender's name)
     maxAttempts: 8

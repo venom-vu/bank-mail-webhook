@@ -6,7 +6,7 @@ const cfg = { url: 'https://alerts.example.com/hook', secret: '0123456789abcdef'
 const alert: DeadAlert = {
   type: 'bank.delivery_dead',
   delivery_id: 7,
-  webhook: 'flowxis',
+  webhook: 'my-app',
   reason: 'http 401',
   attempts: 1,
   occurred_at: '2026-12-20T05:00:00.000Z',

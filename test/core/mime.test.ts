@@ -12,7 +12,7 @@ describe('parseMail', () => {
       subject: 'SACOMBANK THONG BAO GIAO DICH PHAT SINH',
     });
     expect(p.date.toISOString()).toBe('2026-12-20T04:50:59.000Z');
-    expect(p.html).toContain('FLX123456');
+    expect(p.html).toContain('ORD123456');
     expect(p.html).toContain('Phát sinh');
   });
 

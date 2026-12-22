@@ -4,15 +4,15 @@ import type { StoredTransaction } from '../../src/store/types.js';
 
 const stored: StoredTransaction = {
   id: 1, txnId: 'T1', messageId: '<m1@ses>', bank: 'sacombank', direction: 'in', amount: 3000, currency: 'VND',
-  content: 'FLX123456', rawContent: 'FLX123456 CKN 1 A - NGUYEN VAN A - Ngan hang Y', accountSuffix: null,
+  content: 'ORD123456', rawContent: 'ORD123456 CKN 1 A - NGUYEN VAN A - Ngan hang Y', accountSuffix: null,
   occurredAt: '2026-12-20T03:50:00.000Z', receivedAt: '2026-12-20T04:51:00.000Z', sourceRef: 'uid-1',
 };
 
 describe('buildEvent', () => {
   it('maps a stored transaction to the public event shape', () => {
-    expect(buildEvent(stored, 'FLX123456', false)).toEqual({
+    expect(buildEvent(stored, 'ORD123456', false)).toEqual({
       type: 'bank.transaction', txn_id: 'T1', bank: 'sacombank', direction: 'in', amount: 3000, currency: 'VND',
-      content: 'FLX123456', matched_code: 'FLX123456', account_suffix: null,
+      content: 'ORD123456', matched_code: 'ORD123456', account_suffix: null,
       occurred_at: '2026-12-20T10:50:00+07:00', received_at: '2026-12-20T04:51:00.000Z', source_ref: '<m1@ses>',
     });
   });
