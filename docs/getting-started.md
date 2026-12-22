@@ -35,7 +35,7 @@ Edit `.env`:
 
 ```
 IMAP_PASSWORD=<your app password>
-FLOWXIS_WEBHOOK_SECRET=<the generated secret>
+WEBHOOK_SECRET=<the generated secret>
 ```
 
 Edit `config.yml` and change at least:

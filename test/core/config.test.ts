@@ -39,7 +39,7 @@ describe('expandEnv / loadConfig', () => {
     expect(() => expandEnv('${NOPE}', {})).toThrow(/NOPE/);
   });
   it('loads the example config', () => {
-    const c = loadConfig('config.example.yml', { IMAP_PASSWORD: 'pw', FLOWXIS_WEBHOOK_SECRET: '0123456789abcdef' });
+    const c = loadConfig('config.example.yml', { IMAP_PASSWORD: 'pw', WEBHOOK_SECRET: '0123456789abcdef' });
     expect(c.webhooks[0]?.pattern).toBe('FLX-?(\\d{6})');
   });
   it('loads a file from disk', () => {
