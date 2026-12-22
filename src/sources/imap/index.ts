@@ -36,8 +36,15 @@ export class ImapSource implements MailSource {
   private dirty = false;
   private wake: (() => void) | null = null;
   private loopDone: Promise<void> = Promise.resolve();
+  private lastSyncAt: Date | null = null;
+  private deferred = false;
 
   constructor(private readonly o: ImapSourceOptions) {}
+
+  /** For health checks. `lastSyncAt` is the end of the last complete pass over the mailbox. */
+  status(): { connected: boolean; lastSyncAt: Date | null; deferred: boolean } {
+    return { connected: this.session !== null, lastSyncAt: this.lastSyncAt, deferred: this.deferred };
+  }
 
   private log(message: string, fields: Record<string, unknown> = {}): void {
     this.o.log?.(message, fields);
@@ -168,6 +175,7 @@ export class ImapSource implements MailSource {
     const s = this.session;
     if (!s || !this.onMail) return;
     this.dirty = false;
+    this.deferred = false;
 
     const saved = await this.loadPosition();
     let pos: Position;
@@ -194,11 +202,15 @@ export class ImapSource implements MailSource {
           // No verdict yet (transient DNS failure): hold the position here, keep order, and
           // offer this mail again on the next poll instead of skipping it for good.
           this.log('mail deferred, will retry', { uid });
+          this.deferred = true;
+          // The mailbox itself was reachable, so this still counts as a sync.
+          this.lastSyncAt = (this.o.now ?? (() => new Date()))();
           return;
         }
       }
       pos = { ...pos, lastUid: uid };
       await this.savePosition(pos);
     }
+    this.lastSyncAt = (this.o.now ?? (() => new Date()))();
   }
 }

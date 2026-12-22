@@ -27,3 +27,16 @@ webhooks:
 
 database:
   path: ./data/bmw.sqlite         # inside Docker this is /app/data (a volume)
+
+# GET /healthz for Docker/uptime monitors: 200 when healthy, 503 otherwise. Counts and ages only.
+health:
+  port: 8080
+  host: 127.0.0.1                 # loopback is enough for the Docker health check; 0.0.0.0 only on a private network
+  # imapStaleSeconds: 180         # unhealthy when IMAP has not synced for this long (default: 3 poll intervals, min 180)
+
+# Optional: get a signed POST when a delivery dies (retries used up, or the receiver refuses it permanently).
+# Point it at Telegram/Slack/n8n or any HTTPS endpoint that verifies X-BMW-Signature like a normal webhook.
+# alerts:
+#   url: https://example.com/hooks/bmw-alert
+#   secret: ${ALERT_WEBHOOK_SECRET}   # at least 16 characters
+#   timeoutSeconds: 10

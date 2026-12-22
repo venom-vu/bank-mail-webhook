@@ -1,6 +1,8 @@
 import { loadServiceConfig } from './core/config.js';
 import { createLogger } from './core/logger.js';
+import { evaluateHealth, startHealthServer } from './core/health.js';
 import { createPipeline } from './core/pipeline.js';
+import { createAlertSender } from './delivery/alerts.js';
 import { startWorker } from './delivery/worker.js';
 import { builtinParsers } from './parsers/index.js';
 import { createWebhookSink } from './sinks/webhook/index.js';
@@ -16,7 +18,26 @@ async function main(): Promise<void> {
   const store = new SqliteStore(config.database.path);
   const pipeline = createPipeline({ store, config, parsers: builtinParsers, log });
   const sinks = new Map(config.webhooks.map((w) => [w.name, createWebhookSink(w)]));
-  const worker = startWorker({ store, sinks, webhooks: config.webhooks, log });
+  const sendAlert = config.alerts ? createAlertSender(config.alerts, { log }) : null;
+  const worker = startWorker({
+    store,
+    sinks,
+    webhooks: config.webhooks,
+    log,
+    ...(sendAlert
+      ? {
+          onDead: (d) =>
+            sendAlert({
+              type: 'bank.delivery_dead',
+              delivery_id: d.id,
+              webhook: d.webhook,
+              reason: d.reason,
+              attempts: d.attempts,
+              occurred_at: new Date().toISOString(),
+            }),
+        }
+      : {}),
+  });
 
   const senders = builtinParsers.filter((p) => config.banks.includes(p.bank)).flatMap((p) => p.senders);
   const source = new ImapSource({
@@ -30,11 +51,32 @@ async function main(): Promise<void> {
     log,
   });
 
+  const startedAt = new Date();
+  const health = config.health
+    ? await startHealthServer({
+        port: config.health.port,
+        host: config.health.host,
+        log,
+        report: async () => {
+          const imapStaleMs = (config.health?.imapStaleSeconds ?? Math.max(180, config.imap.pollIntervalSeconds * 3)) * 1000;
+          return evaluateHealth({
+            imap: source.status(),
+            deliveries: await store.deliveryStats(),
+            startedAt,
+            now: new Date(),
+            imapStaleMs,
+            workerStuckMs: 5 * 60 * 1000,
+          });
+        },
+      })
+    : null;
+
   let shuttingDown = false;
   const shutdown = async (signal: string) => {
     if (shuttingDown) return;
     shuttingDown = true;
     log('shutting down', { signal });
+    await health?.stop();
     await source.stop();
     await worker.stop();
     await store.close();

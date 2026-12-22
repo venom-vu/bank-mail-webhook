@@ -44,6 +44,24 @@ export const configSchema = z
     emitDirections: z.array(z.enum(['in', 'out'])).min(1).default(['in']),
     webhooks: z.array(webhookSchema).min(1),
     database: z.object({ path: z.string().default('./data/bmw.sqlite') }).default({ path: './data/bmw.sqlite' }),
+    /** Optional GET /healthz endpoint. Off unless configured. Reports counts only, never transaction content. */
+    health: z
+      .object({
+        port: z.number().int().min(1).max(65535),
+        /** Loopback by default: Docker's own health check runs inside the container. Use 0.0.0.0 only on a private network. */
+        host: z.string().min(1).default('127.0.0.1'),
+        /** Unhealthy when IMAP has not synced for this long. Default: 3 poll intervals, at least 180 s. */
+        imapStaleSeconds: z.number().int().min(30).optional(),
+      })
+      .optional(),
+    /** Optional signed webhook sent when deliveries die (retries exhausted or permanently refused). */
+    alerts: z
+      .object({
+        url: z.url(),
+        secret: z.string().min(16, 'alert secret must be at least 16 characters'),
+        timeoutSeconds: z.number().int().min(1).max(120).default(10),
+      })
+      .optional(),
   })
   .superRefine((cfg, ctx) => {
     const seen = new Set<string>();
@@ -56,6 +74,8 @@ export const configSchema = z
 
 export type Config = z.infer<typeof configSchema>;
 export type WebhookConfig = Config['webhooks'][number];
+export type AlertsConfig = NonNullable<Config['alerts']>;
+export type HealthConfig = NonNullable<Config['health']>;
 
 export function parseConfig(input: unknown): Config {
   return configSchema.parse(input);

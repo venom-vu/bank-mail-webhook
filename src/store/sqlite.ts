@@ -5,6 +5,7 @@ import {
   dedupeKey,
   eventTxnId,
   type DeliveryEntry,
+  type DeliveryStats,
   type DeliveryStatus,
   type DueDelivery,
   type IngestInput,
@@ -282,6 +283,18 @@ export class SqliteStore implements Store {
     args.push(opts.limit ?? 50);
     const sql = `SELECT * FROM deliveries ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY id DESC LIMIT ?`;
     return (this.db.prepare(sql).all(...args) as Row[]).map(toDelivery);
+  }
+
+  async deliveryStats(): Promise<DeliveryStats> {
+    const r = this.db
+      .prepare(
+        `SELECT SUM(status = 'pending') AS pending,
+                SUM(status = 'dead') AS dead,
+                MIN(CASE WHEN status = 'pending' THEN next_attempt_at END) AS oldest
+         FROM deliveries`,
+      )
+      .get() as { pending: number | null; dead: number | null; oldest: string | null };
+    return { pending: Number(r.pending ?? 0), dead: Number(r.dead ?? 0), oldestPendingDueAt: r.oldest ?? null };
   }
 
   async getDelivery(id: number): Promise<DeliveryEntry | null> {

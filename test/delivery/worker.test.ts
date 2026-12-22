@@ -105,6 +105,32 @@ describe('processDue', () => {
     expect(await only()).toMatchObject({ status: 'dead', attempts: 1, lastError: 'http 404' });
   });
 
+  it('calls onDead once per dead delivery, with a reason code and no transaction content', async () => {
+    await seed();
+    const dead: unknown[] = [];
+    const sink = new FakeSink([{ status: 'permanent', reason: 'http 401' }]);
+    await processDue({ ...deps(sink), onDead: async (i) => void dead.push(i) });
+    expect(dead).toEqual([{ id: 1, webhook: 'flowxis', reason: 'http 401', attempts: 1 }]);
+    expect(JSON.stringify(dead)).not.toContain('FLX123456');
+  });
+
+  it('does not call onDead for a retry or a success', async () => {
+    await seed();
+    const dead: unknown[] = [];
+    await processDue({ ...deps(new FakeSink([{ status: 'retry', reason: 'timeout' }])), onDead: async (i) => void dead.push(i) });
+    clock += 3600_000;
+    await processDue({ ...deps(new FakeSink([{ status: 'ok' }])), onDead: async (i) => void dead.push(i) });
+    expect(dead).toEqual([]);
+  });
+
+  it('keeps bookkeeping intact when onDead throws', async () => {
+    await seed();
+    const sink = new FakeSink([{ status: 'permanent', reason: 'http 404' }]);
+    const summary = await processDue({ ...deps(sink), onDead: async () => Promise.reject(new Error('alert down')) });
+    expect(summary.dead).toBe(1);
+    expect(await only()).toMatchObject({ status: 'dead' });
+  });
+
   it('treats a throwing sink as a retry', async () => {
     await seed();
     const sink = new FakeSink([]);

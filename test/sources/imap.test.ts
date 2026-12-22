@@ -190,6 +190,30 @@ describe('ImapSource', () => {
     expect(received.map((m) => m.ref)).toEqual(['100:1', '100:2']);
   });
 
+  it('reports connection and last sync for health checks', async () => {
+    const src = make({ pollIntervalMs: 20 });
+    expect(src.status()).toEqual({ connected: false, lastSyncAt: null, deferred: false });
+    await src.start(handler);
+    await waitFor(() => src.status().lastSyncAt !== null);
+    expect(src.status()).toMatchObject({ connected: true, deferred: false });
+    await src.stop();
+    expect(src.status().connected).toBe(false);
+  });
+
+  it('marks the source as deferred while a mail is held back, and clears it once handled', async () => {
+    let hold = true;
+    const src = make({ pollIntervalMs: 20 });
+    await src.start(async (m) => {
+      if (hold) return 'retry';
+      received.push(m);
+    });
+    srv.add(BANK);
+    await waitFor(() => src.status().deferred);
+    hold = false;
+    await waitFor(() => received.length === 1);
+    await waitFor(() => !src.status().deferred);
+  });
+
   it('reconnects after the connection drops and still receives mail', async () => {
     await make().start(handler);
     expect(srv.connects).toBe(1);

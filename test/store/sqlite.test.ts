@@ -34,6 +34,25 @@ beforeEach(() => {
   store = new SqliteStore(':memory:');
 });
 
+describe('deliveryStats', () => {
+  it('is empty on a new database', async () => {
+    expect(await store.deliveryStats()).toEqual({ pending: 0, dead: 0, oldestPendingDueAt: null });
+  });
+
+  it('counts pending and dead and reports the earliest pending due time', async () => {
+    const t = new Date('2026-12-20T05:00:00Z');
+    await store.ingest(input({ now: t }));
+    await store.ingest(input({ messageId: '<m2@ses>', now: new Date(t.getTime() + 60_000) }));
+    await store.ingest(input({ messageId: '<m3@ses>', now: new Date(t.getTime() + 120_000) }));
+    const [first] = await store.claimDue(new Date(t.getTime() + 600_000), 1);
+    await store.markDead(first!.id, 1, 'http 404');
+    const stats = await store.deliveryStats();
+    expect(stats.pending).toBe(2);
+    expect(stats.dead).toBe(1);
+    expect(stats.oldestPendingDueAt).toBeTruthy();
+  });
+});
+
 describe('ingest', () => {
   it('stores the transaction with a pending delivery', async () => {
     const r = await store.ingest(input());

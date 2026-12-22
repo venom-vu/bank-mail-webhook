@@ -63,6 +63,13 @@ export interface DeliveryEntry {
   deliveredAt: string | null;
 }
 
+export interface DeliveryStats {
+  pending: number;
+  dead: number;
+  /** When the earliest still-pending delivery became due; null when nothing is pending. */
+  oldestPendingDueAt: string | null;
+}
+
 export interface MailLogEntry {
   messageId: string;
   from: string;
@@ -87,6 +94,8 @@ export interface Store {
   replayDelivery(id: number, now: Date): Promise<boolean>;
   listDeliveries(opts?: { status?: DeliveryStatus; transactionId?: number; limit?: number }): Promise<DeliveryEntry[]>;
   getDelivery(id: number): Promise<DeliveryEntry | null>;
+  /** Counts for health checks. */
+  deliveryStats(): Promise<DeliveryStats>;
   getTransaction(id: number): Promise<StoredTransaction | null>;
   listTransactions(opts?: { limit?: number; offset?: number }): Promise<StoredTransaction[]>;
   listMails(opts?: { status?: MailStatus; limit?: number }): Promise<MailLogEntry[]>;

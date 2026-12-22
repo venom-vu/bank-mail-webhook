@@ -42,7 +42,7 @@ This is an MVP. What is and is not verified:
 | Mail source | IMAP (IDLE + polling fallback, auto-reconnect), read-only |
 | Storage | SQLite (built into Node 26). Postgres is planned as an option |
 | Verified | Unit/integration tests; real Sacombank mails checked end to end against live DKIM DNS records; the Docker image built and run |
-| Not yet verified | The IMAP adapter against a live server (its sync logic is tested against an in-memory fake). Please report what you see |
+| Verified in production | The IMAP source has been run by the maintainer against a real mailbox on a production deployment. Other mail providers and banks may behave differently, so please report what you see |
 
 ## Quick start
 
@@ -82,6 +82,7 @@ Without Docker: Node **26.15.1** and pnpm **12**, then `pnpm install && pnpm bui
 | [CLI reference](docs/cli.md) | Inspect transactions and deliveries, replay |
 | [Deployment](deploy/README.md) | Docker Compose, hosts without file mounts, upgrades, backups |
 | [Troubleshooting](docs/troubleshooting.md) | Mail rejected, nothing arrives, webhook failing |
+| [Monitoring](docs/monitoring.md) | `/healthz`, dead-delivery alerts, uptime checks |
 | [Architecture](docs/architecture.md) | Components, data model, delivery guarantees |
 | [Security](SECURITY.md) | Threat model, what is stored and logged, hardening checklist |
 | [Contributing](CONTRIBUTING.md) | Development setup, adding a bank, pull requests |

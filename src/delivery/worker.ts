@@ -18,6 +18,8 @@ export interface WorkerDeps {
   webhooks: readonly WebhookConfig[];
   now?: () => Date;
   random?: () => number;
+  /** Called after a delivery is marked dead. Must not throw (alert senders are best effort). */
+  onDead?: (info: { id: number; webhook: string; reason: string; attempts: number }) => Promise<void>;
   /** Receives ids and statuses only, never transaction content. */
   log?: (message: string, fields: Record<string, unknown>) => void;
 }
@@ -36,6 +38,13 @@ export async function processDue(deps: WorkerDeps, limit = 20): Promise<ProcessS
   const now = deps.now ?? (() => new Date());
   const log = deps.log ?? (() => undefined);
   const summary: ProcessSummary = { delivered: 0, retried: 0, dead: 0 };
+  const notifyDead = async (id: number, webhook: string, reason: string, attempts: number): Promise<void> => {
+    try {
+      await deps.onDead?.({ id, webhook, reason, attempts });
+    } catch {
+      // An alert problem must never affect delivery bookkeeping.
+    }
+  };
 
   for (const d of await deps.store.claimDue(now(), limit)) {
     const cfg = deps.webhooks.find((w) => w.name === d.webhook);
@@ -46,6 +55,7 @@ export async function processDue(deps: WorkerDeps, limit = 20): Promise<ProcessS
       await deps.store.markDead(d.id, attempts, 'webhook not configured');
       summary.dead++;
       log('delivery dead', { id: d.id, webhook: d.webhook, reason: 'webhook not configured' });
+      await notifyDead(d.id, d.webhook, 'webhook not configured', attempts);
       continue;
     }
 
@@ -64,10 +74,12 @@ export async function processDue(deps: WorkerDeps, limit = 20): Promise<ProcessS
       await deps.store.markDead(d.id, attempts, result.reason);
       summary.dead++;
       log('delivery dead', { id: d.id, webhook: d.webhook, reason: result.reason });
+      await notifyDead(d.id, d.webhook, result.reason, attempts);
     } else if (attempts >= cfg.maxAttempts) {
       await deps.store.markDead(d.id, attempts, `max attempts reached: ${result.reason}`);
       summary.dead++;
       log('delivery dead', { id: d.id, webhook: d.webhook, reason: `max attempts: ${result.reason}` });
+      await notifyDead(d.id, d.webhook, `max attempts reached: ${result.reason}`, attempts);
     } else {
       const delay = backoffSeconds(attempts, cfg.baseDelaySeconds, deps.random);
       await deps.store.markRetry(d.id, attempts, new Date(now().getTime() + delay * 1000), result.reason);

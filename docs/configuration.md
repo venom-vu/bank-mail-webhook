@@ -24,6 +24,8 @@ The config is read once at start: restart the service after changing it.
 | `webhooks[].includeRaw` | `false` | Add `raw_content` to the event |
 | `webhooks[].maxAttempts` / `baseDelaySeconds` / `timeoutSeconds` | `8` / `30` / `10` | Retry and timeout |
 | `database.path` | `./data/bmw.sqlite` | SQLite file (`/app/data` in Docker, a volume) |
+| `health.port` / `host` / `imapStaleSeconds` | off / `127.0.0.1` / 3 polls, min 180 | Enables `GET /healthz` ([monitoring](monitoring.md)) |
+| `alerts.url` / `secret` / `timeoutSeconds` | off / – / `10` | Signed POST when a delivery dies ([monitoring](monitoring.md)) |
 
 ## Order codes and several receivers
 
