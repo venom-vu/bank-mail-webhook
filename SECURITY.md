@@ -27,6 +27,7 @@ This service turns **e-mail** into events that can move money in your system, so
 
 - A compromised mailbox account or app password (mail already inside the mailbox is trusted only after DKIM verification, but an attacker with mailbox access can still delete mail).
 - A compromised bank sender or a bank that mis-signs mail.
+- DNS availability: a transient DNS failure delays a mail (retried for up to 6 hours, then rejected as `dkim-dns-unavailable`); it never makes an unverified mail pass.
 - DNS tampering: DKIM keys are fetched through the host's resolver without DNSSEC validation. Use a trusted, validating resolver.
 - Your receiving system's logic. A balance e-mail can arrive late, out of order or not at all; reconcile amounts and decide how to handle under/over-payments.
 

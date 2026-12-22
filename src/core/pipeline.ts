@@ -12,6 +12,11 @@ export interface PipelineDeps {
   parsers: readonly Parser[];
   verify?: VerifyOptions;
   now?: () => Date;
+  /**
+   * How long a mail may be held back because DKIM keys cannot be fetched (transient DNS failure)
+   * before it is rejected so later mail is not blocked. Measured from the mail's received time.
+   */
+  dnsRetryWindowMs?: number;
   /** Receives reason codes and ids only, never mail or transaction content. */
   log?: (message: string, fields: Record<string, unknown>) => void;
 }
@@ -22,11 +27,13 @@ export interface PipelineResult {
 }
 
 const MAX_REASON = 200;
+const DEFAULT_DNS_RETRY_WINDOW_MS = 6 * 60 * 60 * 1000;
 
 export function createPipeline(deps: PipelineDeps): (mail: RawMail) => Promise<PipelineResult> {
   const { store, config } = deps;
   const log = deps.log ?? (() => undefined);
   const now = deps.now ?? (() => new Date());
+  const dnsRetryWindowMs = deps.dnsRetryWindowMs ?? DEFAULT_DNS_RETRY_WINDOW_MS;
 
   const enabled = config.banks.map((name) => {
     const parser = deps.parsers.find((p) => p.bank === name);
@@ -64,7 +71,17 @@ export function createPipeline(deps: PipelineDeps): (mail: RawMail) => Promise<P
     if (!parser) return fail('rejected', messageId, from, 'sender-not-allowed');
 
     const auth = await verifySender(mail.raw, parser, { now: receivedAt, ...deps.verify });
-    if (!auth.ok) return fail('rejected', messageId, from, auth.reason);
+    if (!auth.ok) {
+      if (auth.retryable) {
+        if (now().getTime() - receivedAt.getTime() <= dnsRetryWindowMs) {
+          // Nothing is recorded: the mail stays unhandled so the next attempt runs the full pipeline.
+          log('mail deferred', { messageId, reason: auth.reason });
+          return { outcome: 'retry', detail: auth.reason };
+        }
+        return fail('rejected', messageId, from, 'dkim-dns-unavailable');
+      }
+      return fail('rejected', messageId, from, auth.reason);
+    }
 
     let txn;
     try {

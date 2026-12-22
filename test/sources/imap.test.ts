@@ -172,6 +172,24 @@ describe('ImapSource', () => {
     expect(received[0]!.ref).toBe('100:1');
   });
 
+  it('holds its position on a "retry" outcome and offers the same mail again, in order', async () => {
+    const seen: string[] = [];
+    let deferFirst = true;
+    await make({ pollIntervalMs: 20 }).start(async (m) => {
+      seen.push(m.ref);
+      if (m.ref === '100:1' && deferFirst) {
+        deferFirst = false;
+        return 'retry';
+      }
+      received.push(m);
+    });
+    srv.add(BANK);
+    srv.add(BANK);
+    await waitFor(() => received.length === 2);
+    expect(seen).toEqual(['100:1', '100:1', '100:2']);
+    expect(received.map((m) => m.ref)).toEqual(['100:1', '100:2']);
+  });
+
   it('reconnects after the connection drops and still receives mail', async () => {
     await make().start(handler);
     expect(srv.connects).toBe(1);

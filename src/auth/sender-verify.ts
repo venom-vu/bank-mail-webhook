@@ -12,6 +12,7 @@ export type RejectReason =
   | 'sender-not-allowed'
   | 'dkim-no-signature-from-bank'
   | 'dkim-failed'
+  | 'dkim-dns-temperror'
   | 'dkim-not-aligned'
   | 'dkim-from-not-signed'
   | 'dkim-message-id-not-signed'
@@ -19,7 +20,11 @@ export type RejectReason =
 
 export type VerifyResult =
   | { ok: true; from: string; signingDomain: string }
-  | { ok: false; reason: RejectReason };
+  /**
+   * `retryable` is set only when the verdict could not be reached because of a transient
+   * DNS failure while fetching the bank's key. The mail is not proven bad; try again later.
+   */
+  | { ok: false; reason: RejectReason; retryable?: true };
 
 export interface VerifyOptions {
   /** DNS resolver override (tests). Same signature as dns.promises.resolve. */
@@ -53,7 +58,14 @@ export async function verifySender(raw: Buffer, policy: SenderPolicy, opts: Veri
   if (ours.length === 0) return { ok: false, reason: 'dkim-no-signature-from-bank' };
 
   const passing = ours.filter(({ r }) => r.status.result === 'pass');
-  if (passing.length === 0) return { ok: false, reason: 'dkim-failed' };
+  if (passing.length === 0) {
+    // mailauth reports 'temperror' only when the key lookup failed for a reason that may go away
+    // (timeout, SERVFAIL...). A missing or malformed key is a permanent verdict, never 'temperror'.
+    if (ours.some(({ r }) => r.status.result === 'temperror')) {
+      return { ok: false, reason: 'dkim-dns-temperror', retryable: true };
+    }
+    return { ok: false, reason: 'dkim-failed' };
+  }
 
   let reason: RejectReason = 'dkim-not-aligned';
   for (const { r, domain } of passing) {

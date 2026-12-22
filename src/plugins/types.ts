@@ -18,11 +18,16 @@ export interface ParsedMail {
   html: string | null;
 }
 
-export type MailOutcome = 'processed' | 'rejected' | 'unparsed';
+/**
+ * What became of a mail. `retry` means no verdict could be reached yet (e.g. a transient DNS
+ * failure while verifying DKIM): the source must not move past the mail and must offer it again later.
+ */
+export type MailOutcome = 'processed' | 'rejected' | 'unparsed' | 'retry';
 
 export interface MailSource {
   readonly name: string;
-  start(onMail: (mail: RawMail) => Promise<void>): Promise<void>;
+  /** The handler may return the outcome; `'retry'` makes the source hold its position and re-offer the mail. */
+  start(onMail: (mail: RawMail) => Promise<MailOutcome | void>): Promise<void>;
   ack(mail: RawMail, outcome: MailOutcome): Promise<void>;
   stop(): Promise<void>;
 }

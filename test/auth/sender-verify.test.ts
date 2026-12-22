@@ -109,6 +109,36 @@ describe('verifySender', () => {
     expect(await verify(Buffer.from(r.signatures + msg))).toEqual({ ok: false, reason: 'dkim-message-id-not-signed' });
   });
 
+  it('marks a transient DNS failure as retryable instead of a failed signature', async () => {
+    const raw = await sign(message('info@sacombank.com.vn'), [{ d: 'sacombank.com.vn', s: 'emailer', key: bank.privateKey }]);
+    for (const code of ['ETIMEOUT', 'ESERVFAIL', 'ECONNREFUSED']) {
+      const flaky = async () => {
+        throw Object.assign(new Error(code), { code });
+      };
+      expect(await verifySender(raw, policy, { resolver: flaky, now })).toEqual({
+        ok: false,
+        reason: 'dkim-dns-temperror',
+        retryable: true,
+      });
+    }
+  });
+
+  it('keeps a missing key (ENOTFOUND) a permanent failure, not retryable', async () => {
+    const raw = await sign(message('info@sacombank.com.vn'), [{ d: 'sacombank.com.vn', s: 'emailer', key: bank.privateKey }]);
+    const missing = async () => {
+      throw Object.assign(new Error('ENOTFOUND'), { code: 'ENOTFOUND' });
+    };
+    expect(await verifySender(raw, policy, { resolver: missing, now })).toEqual({ ok: false, reason: 'dkim-failed' });
+  });
+
+  it('does not let a DNS outage hide a forged mail: unsigned stays a permanent rejection', async () => {
+    const down = async () => {
+      throw Object.assign(new Error('ETIMEOUT'), { code: 'ETIMEOUT' });
+    };
+    const raw = Buffer.from(message('info@sacombank.com.vn'));
+    expect(await verifySender(raw, policy, { resolver: down, now })).toEqual({ ok: false, reason: 'dkim-no-signature-from-bank' });
+  });
+
   it('rejects a mail with two From headers', async () => {
     const msg = `From: info@sacombank.com.vn\r\nFrom: attacker@evil.example\r\n${body}\r\nx\r\n`;
     const raw = await sign(msg, [{ d: 'sacombank.com.vn', s: 'emailer', key: bank.privateKey }]);

@@ -27,13 +27,16 @@ Start with the logs (`docker compose logs -f`) and the CLI ([cli.md](cli.md)). L
 | `sender-not-allowed` | `From` is not on the bank's allowlist |
 | `from-missing-or-multiple` | The mail has no single `From` address |
 | `dkim-no-signature-from-bank` | No DKIM signature from the bank's own domain (a forged mail, or a forward/gateway that stripped it) |
-| `dkim-failed` | The signature does not verify (altered mail, or the DKIM key could not be fetched from DNS) |
+| `dkim-failed` | The signature does not verify (altered mail) or the bank's DKIM key does not exist in DNS |
+| `dkim-dns-unavailable` | The DKIM key could not be fetched because DNS kept failing for the whole retry window (6 hours from the mail's arrival) |
 | `dkim-not-aligned` | The signing domain does not match the `From` domain |
 | `dkim-from-not-signed` / `dkim-message-id-not-signed` | The signature does not cover `From` / `Message-ID` |
 | `dkim-body-length-limited` | The signature uses an `l=` body-length limit, which is not accepted |
 | `no-message-id` | The mail has no `Message-ID` |
 
-If genuine bank mail is rejected with `dkim-failed`, check that the host's DNS resolver works. A mail that was rejected is not read again; resolve the cause, then ask for the transaction to be re-sent or handle it manually.
+**Temporary DNS problems do not lose mail.** If the bank's DKIM key cannot be fetched because of a transient failure (timeout, SERVFAIL, connection refused), the mail is *deferred*: nothing is recorded, the mailbox position stays before it, and it is tried again on every poll (`imap.pollIntervalSeconds`). You will see `mail deferred` in the log. Later mail waits behind it so order is kept. If DNS is still failing 6 hours after the mail arrived, it is rejected as `dkim-dns-unavailable` so it cannot block the mailbox forever.
+
+If genuine bank mail ends up `rejected` for a DNS reason, fix the host's resolver first. A rejected mail is not read again; reconcile that transfer manually or ask the bank to re-send the notification.
 
 ## A mail is "unparsed"
 

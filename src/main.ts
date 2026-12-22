@@ -46,6 +46,7 @@ async function main(): Promise<void> {
   await source.start(async (mail) => {
     const result = await pipeline(mail);
     await source.ack(mail, result.outcome);
+    return result.outcome;
   });
   log('started', { banks: config.banks, webhooks: config.webhooks.map((w) => w.name) });
 }

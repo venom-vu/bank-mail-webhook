@@ -30,7 +30,7 @@ interface Position {
 export class ImapSource implements MailSource {
   readonly name = 'imap';
 
-  private onMail?: (mail: RawMail) => Promise<void>;
+  private onMail?: (mail: RawMail) => Promise<MailOutcome | void>;
   private session: ImapSession | null = null;
   private stopped = false;
   private dirty = false;
@@ -43,7 +43,7 @@ export class ImapSource implements MailSource {
     this.o.log?.(message, fields);
   }
 
-  async start(onMail: (mail: RawMail) => Promise<void>): Promise<void> {
+  async start(onMail: (mail: RawMail) => Promise<MailOutcome | void>): Promise<void> {
     this.onMail = onMail;
     this.stopped = false;
     let settle!: (err?: Error) => void;
@@ -189,7 +189,13 @@ export class ImapSource implements MailSource {
       if (msg === 'too-large') {
         this.log('mail skipped: too large', { uid });
       } else if (msg) {
-        await this.onMail({ raw: msg.raw, messageId: msg.messageId, receivedAt: msg.internalDate, ref: `${s.uidValidity}:${uid}` });
+        const outcome = await this.onMail({ raw: msg.raw, messageId: msg.messageId, receivedAt: msg.internalDate, ref: `${s.uidValidity}:${uid}` });
+        if (outcome === 'retry') {
+          // No verdict yet (transient DNS failure): hold the position here, keep order, and
+          // offer this mail again on the next poll instead of skipping it for good.
+          this.log('mail deferred, will retry', { uid });
+          return;
+        }
       }
       pos = { ...pos, lastUid: uid };
       await this.savePosition(pos);

@@ -73,6 +73,51 @@ describe('createPipeline', () => {
     expect(r).toEqual({ outcome: 'rejected', detail: 'dkim-failed' });
   });
 
+  describe('transient DNS failure', () => {
+    const down = async () => {
+      throw Object.assign(new Error('ETIMEOUT'), { code: 'ETIMEOUT' });
+    };
+    const withResolver = (r: (n: string, rr: string) => Promise<unknown>, nowAt = RECEIVED_AT, extra: object = {}) =>
+      createPipeline({
+        store,
+        config: config(),
+        parsers: [sacombankParser],
+        verify: { resolver: r },
+        now: () => nowAt,
+        log: (m, f) => logs.push([m, f]),
+        ...extra,
+      });
+
+    it('defers the mail without recording it, then processes it once DNS recovers', async () => {
+      const mail = await buildMail({ html: fixture('in-order-code') });
+      expect(await withResolver(down)(mail)).toEqual({ outcome: 'retry', detail: 'dkim-dns-temperror' });
+      expect(await store.listMails()).toEqual([]);
+      expect(await store.isMailHandled('<m1@ses>')).toBe(false);
+      expect(await store.listTransactions()).toHaveLength(0);
+
+      expect(await make()(mail)).toEqual({ outcome: 'processed', detail: 'created' });
+      expect(await store.listTransactions()).toHaveLength(1);
+    });
+
+    it('gives up after the retry window so one unresolvable mail cannot block the mailbox', async () => {
+      const mail = await buildMail({ html: fixture('in-order-code') });
+      const late = new Date(RECEIVED_AT.getTime() + 7 * 60 * 60 * 1000);
+      expect(await withResolver(down, late)(mail)).toEqual({ outcome: 'rejected', detail: 'dkim-dns-unavailable' });
+      expect(await store.listMails({ status: 'rejected' })).toMatchObject([{ messageId: '<m1@ses>', reason: 'dkim-dns-unavailable' }]);
+    });
+
+    it('honours a custom retry window', async () => {
+      const mail = await buildMail({ html: fixture('in-order-code') });
+      const later = new Date(RECEIVED_AT.getTime() + 60_000);
+      expect((await withResolver(down, later, { dnsRetryWindowMs: 30_000 })(mail)).outcome).toBe('rejected');
+    });
+
+    it('never defers a forged mail, even while DNS is down', async () => {
+      const mail = await buildMail({ html: fixture('in-order-code'), signWith: null });
+      expect(await withResolver(down)(mail)).toEqual({ outcome: 'rejected', detail: 'dkim-no-signature-from-bank' });
+    });
+  });
+
   it('rejects an unknown sender before any DNS lookup', async () => {
     const r = await make()(await buildMail({ html: fixture('in-order-code'), from: 'attacker@gmail.com' }));
     expect(r).toEqual({ outcome: 'rejected', detail: 'sender-not-allowed' });
