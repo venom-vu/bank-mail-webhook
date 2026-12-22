@@ -8,11 +8,11 @@ const config = (hook: object = {}) =>
   parseConfig({
     imap: { host: 'h', user: 'u', password: 'p' },
     banks: ['sacombank'],
-    webhooks: [{ name: 'flowxis', url: 'https://example.com/h', secret: '0123456789abcdef', maxAttempts: 3, baseDelaySeconds: 30, ...hook }],
+    webhooks: [{ name: 'my-app', url: 'https://example.com/h', secret: '0123456789abcdef', maxAttempts: 3, baseDelaySeconds: 30, ...hook }],
   });
 
 class FakeSink implements Sink {
-  name = 'flowxis';
+  name = 'my-app';
   calls: BankEvent[] = [];
   constructor(public results: DeliveryResult[]) {}
   async deliver(e: BankEvent): Promise<DeliveryResult> {
@@ -26,11 +26,11 @@ let clock: number;
 const now = () => new Date(clock);
 const noJitter = () => 0.5;
 
-async function seed(webhook = 'flowxis') {
+async function seed(webhook = 'my-app') {
   await store.ingest({
     bank: 'sacombank', messageId: '<m1@ses>', from: 'info@sacombank.com.vn', receivedAt: new Date(clock), sourceRef: 'uid-1', now: new Date(clock),
-    txn: { direction: 'in', amount: 3000, currency: 'VND', content: 'FLX123456', rawContent: 'FLX123456 CKN 1 A - X - Ngan hang Y', occurredAt: new Date(clock) },
-    deliveries: [{ webhook, matchedCode: 'FLX123456' }],
+    txn: { direction: 'in', amount: 3000, currency: 'VND', content: 'ORD123456', rawContent: 'ORD123456 CKN 1 A - X - Ngan hang Y', occurredAt: new Date(clock) },
+    deliveries: [{ webhook, matchedCode: 'ORD123456' }],
   });
 }
 const deps = (sink: FakeSink, cfg = config()) => ({
@@ -60,7 +60,7 @@ describe('processDue', () => {
     await seed();
     const sink = new FakeSink([{ status: 'ok' }]);
     expect(await processDue(deps(sink))).toEqual({ delivered: 1, retried: 0, dead: 0 });
-    expect(sink.calls[0]).toMatchObject({ txn_id: 'm1@ses', matched_code: 'FLX123456', amount: 3000 });
+    expect(sink.calls[0]).toMatchObject({ txn_id: 'm1@ses', matched_code: 'ORD123456', amount: 3000 });
     expect(sink.calls[0]).not.toHaveProperty('raw_content');
     expect(await only()).toMatchObject({ status: 'delivered', attempts: 1 });
     expect(await processDue(deps(sink))).toEqual({ delivered: 0, retried: 0, dead: 0 });
@@ -70,7 +70,7 @@ describe('processDue', () => {
     await seed();
     const sink = new FakeSink([]);
     await processDue(deps(sink, config({ includeRaw: true })));
-    expect(sink.calls[0]?.raw_content).toBe('FLX123456 CKN 1 A - X - Ngan hang Y');
+    expect(sink.calls[0]?.raw_content).toBe('ORD123456 CKN 1 A - X - Ngan hang Y');
   });
 
   it('schedules a retry with exponential backoff and does not resend before it is due', async () => {
@@ -110,8 +110,8 @@ describe('processDue', () => {
     const dead: unknown[] = [];
     const sink = new FakeSink([{ status: 'permanent', reason: 'http 401' }]);
     await processDue({ ...deps(sink), onDead: async (i) => void dead.push(i) });
-    expect(dead).toEqual([{ id: 1, webhook: 'flowxis', reason: 'http 401', attempts: 1 }]);
-    expect(JSON.stringify(dead)).not.toContain('FLX123456');
+    expect(dead).toEqual([{ id: 1, webhook: 'my-app', reason: 'http 401', attempts: 1 }]);
+    expect(JSON.stringify(dead)).not.toContain('ORD123456');
   });
 
   it('does not call onDead for a retry or a success', async () => {
@@ -154,7 +154,7 @@ describe('processDue', () => {
     await store.ingest({
       bank: 'sacombank', messageId: '<m2@ses>', from: 'info@sacombank.com.vn', receivedAt: new Date(clock), sourceRef: 'uid-2', now: new Date(clock),
       txn: { direction: 'in', amount: 5000, currency: 'VND', content: 'x', rawContent: 'x', occurredAt: new Date(clock) },
-      deliveries: [{ webhook: 'flowxis', matchedCode: null }],
+      deliveries: [{ webhook: 'my-app', matchedCode: null }],
     });
     const sink = new FakeSink([{ status: 'permanent', reason: 'http 400' }, { status: 'ok' }]);
     expect(await processDue(deps(sink))).toEqual({ delivered: 1, retried: 0, dead: 1 });
@@ -171,7 +171,7 @@ describe('logging', () => {
     clock += 3_600_000;
     await processDue(d);
     expect(logs.map(([m, f]) => [m, f.reason])).toEqual([['delivery retry', 'network error'], ['delivery dead', 'http 404']]);
-    expect(JSON.stringify(logs)).not.toContain('FLX123456');
+    expect(JSON.stringify(logs)).not.toContain('ORD123456');
   });
 });
 

@@ -6,7 +6,7 @@ Self-hosted, free service that reads your bank's **balance-change e-mails**, ext
 
 - **Only** bank transfer notifications → webhook. It is not an "any e-mail → webhook" tool.
 - The core knows nothing about what receives the webhook. Mail sources, bank parsers and sinks are separate plugins.
-- You decide how a transfer maps to an order: the service only extracts a code from the transfer description with a regex you configure (e.g. `FLX\d{6}`).
+- You decide how a transfer maps to an order: the service only extracts a code from the transfer description with a regex you configure (e.g. `ORD\d{6}`).
 
 ## Contents
 

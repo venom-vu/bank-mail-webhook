@@ -33,8 +33,8 @@ describe('sacombank parser', () => {
 
   it('keeps the order code in content and rawContent', () => {
     const t = sacombankParser.parse(mail(fixture('in-order-code')))!;
-    expect(t.content).toBe('FLX123456');
-    expect(extractCode(t.rawContent, compileMatcher('FLX\\d{6}'))).toBe('FLX123456');
+    expect(t.content).toBe('ORD123456');
+    expect(extractCode(t.rawContent, compileMatcher('ORD\\d{6}'))).toBe('ORD123456');
   });
 
   it('ignores mails that are not transaction notices', () => {

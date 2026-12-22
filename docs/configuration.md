@@ -35,8 +35,8 @@ The regex runs on the bank's **unmodified** description, case-insensitively. If 
 
 | Pattern | Description | `matched_code` |
 |---|---|---|
-| `FLX\d{6}` | `nap flx123456 cam on` | `FLX123456` |
-| `FLX[ -]?(\d{6})` | `flx 123456` | `123456` |
+| `ORD\d{6}` | `nap ord123456 cam on` | `ORD123456` |
+| `ORD[ -]?(\d{6})` | `ord 123456` | `123456` |
 
 `matched_code` is always upper-cased.
 

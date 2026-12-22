@@ -10,7 +10,7 @@ it('base config is valid (so the negative cases below fail for the right reason)
   expect(parseConfig(base).alerts).toBeUndefined();
 });
 it('config.example.yml loads and enables health', () => {
-  const c = loadServiceConfig('config.example.yml', { IMAP_PASSWORD: 'pw', FLOWXIS_WEBHOOK_SECRET: '0123456789abcdef' });
+  const c = loadServiceConfig('config.example.yml', { IMAP_PASSWORD: 'pw', WEBHOOK_SECRET: '0123456789abcdef' });
   expect(c.health).toEqual({ port: 8080, host: '127.0.0.1' });
   expect(c.alerts).toBeUndefined();
 });

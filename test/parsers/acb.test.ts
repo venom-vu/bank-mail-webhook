@@ -44,25 +44,25 @@ describe('acb parser: real mail shapes', () => {
 
 describe('acb parser: order codes', () => {
   const html = fixture('in-default');
-  const coded = withContent(html, 'NGUYEN VAN A CHUYEN TIEN GD', 'FLX123456 GD');
+  const coded = withContent(html, 'NGUYEN VAN A CHUYEN TIEN GD', 'ORD123456 GD');
 
   it('keeps a typed code in content and rawContent', () => {
     const t = acbParser.parse(mail(coded))!;
-    expect(t.content).toBe('FLX123456');
-    expect(extractCode(t.rawContent, compileMatcher('FLX\\d{6}'))).toBe('FLX123456');
+    expect(t.content).toBe('ORD123456');
+    expect(extractCode(t.rawContent, compileMatcher('ORD\\d{6}'))).toBe('ORD123456');
   });
   it('finds a code typed in lower case or with spaces', () => {
-    const t = acbParser.parse(mail(withContent(html, 'NGUYEN VAN A CHUYEN TIEN GD', 'nap flx 123456 cam on GD')))!;
-    expect(extractCode(t.rawContent, compileMatcher('FLX[ -]?(\\d{6})'))).toBe('123456');
+    const t = acbParser.parse(mail(withContent(html, 'NGUYEN VAN A CHUYEN TIEN GD', 'nap ord 123456 cam on GD')))!;
+    expect(extractCode(t.rawContent, compileMatcher('ORD[ -]?(\\d{6})'))).toBe('123456');
   });
 });
 
 describe('acb parser: order code over an interbank transfer', () => {
   it('keeps the code in content and rawContent', () => {
-    const html = withContent(fixture('in-ibft'), 'IBFT DDDDDDDD GD', 'IBFT FLX123456 GD');
+    const html = withContent(fixture('in-ibft'), 'IBFT DDDDDDDD GD', 'IBFT ORD123456 GD');
     const t = acbParser.parse(mail(html))!;
-    expect(t.content).toBe('FLX123456');
-    expect(extractCode(t.rawContent, compileMatcher('FLX\\d{6}'))).toBe('FLX123456');
+    expect(t.content).toBe('ORD123456');
+    expect(extractCode(t.rawContent, compileMatcher('ORD\\d{6}'))).toBe('ORD123456');
   });
 });
 
@@ -77,7 +77,7 @@ describe('acb parser: hostile descriptions', () => {
 
   it.each([
     ['a second "Latest transaction"', 'x Latest transaction: Credit <b>+999,999,999.00 VND</b>'],
-    ['a second "Content"', 'x Content: <b>FLX999999</b>'],
+    ['a second "Content"', 'x Content: <b>ORD999999</b>'],
     ['a second account line', 'x updates your <b>999</b> account balance'],
   ])('refuses a mail where the payer injects %s', (_n, injected) => {
     const bad = withContent(html, 'NGUYEN VAN A CHUYEN TIEN GD', `${injected} GD`);
@@ -115,7 +115,7 @@ describe('acb parser: rejects what it does not understand', () => {
 
 describe('splitContent', () => {
   it('reads the debit suffix from the end, whatever the payer typed before it', () => {
-    expect(splitContent('FLXYAN2F79V-211226-12:05:52 1NYW308981', mailDate).content).toBe('FLXYAN2F79V');
+    expect(splitContent('ORDYAN2F79V-211226-12:05:52 1NYW308981', mailDate).content).toBe('ORDYAN2F79V');
     const hostile = splitContent('x-010199-00:00:00 ABCDEFGHIJ-211226-12:05:52 1NYW308981', mailDate);
     expect(hostile.content).toBe('x-010199-00:00:00 ABCDEFGHIJ');
     expect(hostile.occurredAt.toISOString()).toBe('2026-12-21T05:05:52.000Z');
@@ -129,7 +129,7 @@ describe('splitContent', () => {
   });
   it('strips a leading IBFT marker but nothing else', () => {
     expect(splitContent('IBFT JF2VW9BB GD 6354SGTTW2MCNHE4 201226-22:05:02', mailDate).content).toBe('JF2VW9BB');
-    expect(splitContent('IBFT nap tien FLX123456 GD 6354SGTTW2MCNHE4 201226-22:05:02', mailDate).content).toBe('nap tien FLX123456');
+    expect(splitContent('IBFT nap tien ORD123456 GD 6354SGTTW2MCNHE4 201226-22:05:02', mailDate).content).toBe('nap tien ORD123456');
     expect(splitContent('IBFTX GD 6354SGTTW2MCNHE4 201226-22:05:02', mailDate).content).toBe('IBFTX');
     expect(splitContent('IBFT GD 6354SGTTW2MCNHE4 201226-22:05:02', mailDate).content).toBe('');
   });

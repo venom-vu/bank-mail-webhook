@@ -22,11 +22,11 @@ const txn = (rawContent: string, direction: 'in' | 'out' = 'in'): BankTransactio
 });
 
 describe('planDeliveries', () => {
-  const c = cfg([hook('flx', { pattern: 'FLX[ -]?(\\d{6})' }), hook('shop', { pattern: 'SHP\\d{4}' }), hook('all')]);
+  const c = cfg([hook('ord', { pattern: 'ORD[ -]?(\\d{6})' }), hook('shop', { pattern: 'SHP\\d{4}' }), hook('all')]);
 
   it('routes each transaction to the receivers whose pattern matches', () => {
-    expect(planDeliveries(txn('nap flx 123456 CKN 1 A - X - Ngan hang Y'), c)).toEqual([
-      { webhook: 'flx', matchedCode: '123456' },
+    expect(planDeliveries(txn('nap ord 123456 CKN 1 A - X - Ngan hang Y'), c)).toEqual([
+      { webhook: 'ord', matchedCode: '123456' },
       { webhook: 'all', matchedCode: null },
     ]);
     expect(planDeliveries(txn('SHP0042'), c)).toEqual([
@@ -37,12 +37,12 @@ describe('planDeliveries', () => {
 
   it('skips pattern receivers when nothing matches, unless deliverUnmatched is set', () => {
     expect(planDeliveries(txn('chuyen tien'), c)).toEqual([{ webhook: 'all', matchedCode: null }]);
-    const lenient = cfg([hook('flx', { pattern: 'FLX\\d{6}', deliverUnmatched: true })]);
-    expect(planDeliveries(txn('chuyen tien'), lenient)).toEqual([{ webhook: 'flx', matchedCode: null }]);
+    const lenient = cfg([hook('ord', { pattern: 'ORD\\d{6}', deliverUnmatched: true })]);
+    expect(planDeliveries(txn('chuyen tien'), lenient)).toEqual([{ webhook: 'ord', matchedCode: null }]);
   });
 
   it('only emits configured directions (outgoing is off by default)', () => {
-    expect(planDeliveries(txn('FLX123456', 'out'), c)).toEqual([]);
+    expect(planDeliveries(txn('ORD123456', 'out'), c)).toEqual([]);
     const both = cfg([hook('all')], ['in', 'out']);
     expect(planDeliveries(txn('x', 'out'), both)).toHaveLength(1);
   });

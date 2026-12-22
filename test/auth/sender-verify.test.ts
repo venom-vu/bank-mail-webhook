@@ -95,7 +95,7 @@ describe('verifySender', () => {
   it('rejects a signature limited by l= (text could be appended unsigned)', async () => {
     const msg = message('info@sacombank.com.vn');
     const signed = await sign(msg, [{ d: 'sacombank.com.vn', s: 'emailer', key: bank.privateKey, maxBodyLength: 5 }]);
-    const appended = Buffer.concat([signed, Buffer.from('+ 9,999,999 VND FLX123456\r\n')]);
+    const appended = Buffer.concat([signed, Buffer.from('+ 9,999,999 VND ORD123456\r\n')]);
     expect(await verify(appended)).toEqual({ ok: false, reason: 'dkim-body-length-limited' });
   });
 

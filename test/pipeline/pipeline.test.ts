@@ -15,7 +15,7 @@ const config = (extra: object = {}) =>
     imap: { host: 'h', user: 'u', password: 'p' },
     banks: ['sacombank'],
     webhooks: [
-      { name: 'flowxis', url: 'https://example.com/flx', secret: SECRET, pattern: 'FLX\\d{6}' },
+      { name: 'my-app', url: 'https://example.com/ord', secret: SECRET, pattern: 'ORD\\d{6}' },
       { name: 'audit', url: 'https://example.com/audit', secret: SECRET },
     ],
     ...extra,
@@ -45,9 +45,9 @@ describe('createPipeline', () => {
     expect(r).toEqual({ outcome: 'processed', detail: 'created' });
 
     const [t] = await store.listTransactions();
-    expect(t).toMatchObject({ bank: 'sacombank', direction: 'in', amount: 3000, content: 'FLX123456', accountSuffix: '2004' });
+    expect(t).toMatchObject({ bank: 'sacombank', direction: 'in', amount: 3000, content: 'ORD123456', accountSuffix: '2004' });
     const due = await store.claimDue(RECEIVED_AT, 10);
-    expect(due.map((d) => [d.webhook, d.matchedCode])).toEqual([['flowxis', 'FLX123456'], ['audit', null]]);
+    expect(due.map((d) => [d.webhook, d.matchedCode])).toEqual([['my-app', 'ORD123456'], ['audit', null]]);
   });
 
   it('is idempotent: the same mail again changes nothing and does no DNS work', async () => {
@@ -173,7 +173,7 @@ describe('createPipeline', () => {
   it('never logs transaction content', async () => {
     await make()(await buildMail({ html: fixture('in-order-code') }));
     const text = JSON.stringify(logs);
-    expect(text).not.toContain('FLX123456');
+    expect(text).not.toContain('ORD123456');
     expect(text).not.toContain('NGUYEN');
   });
 });
@@ -222,17 +222,17 @@ describe('end to end: signed mail -> webhook', () => {
     const summary = await processDue({ store, sinks, webhooks: cfg.webhooks, now: () => RECEIVED_AT });
     expect(summary).toEqual({ delivered: 2, retried: 0, dead: 0 });
 
-    const flx = received.find((r) => r.url.endsWith('/flx'))!;
-    expect(verifySignature({ secret: SECRET, header: flx.sig, body: flx.body, now: RECEIVED_AT })).toEqual({ ok: true });
-    expect(JSON.parse(flx.body)).toEqual({
+    const ord = received.find((r) => r.url.endsWith('/ord'))!;
+    expect(verifySignature({ secret: SECRET, header: ord.sig, body: ord.body, now: RECEIVED_AT })).toEqual({ ok: true });
+    expect(JSON.parse(ord.body)).toEqual({
       type: 'bank.transaction',
       txn_id: 'm1@ses',
       bank: 'sacombank',
       direction: 'in',
       amount: 3000,
       currency: 'VND',
-      content: 'FLX123456',
-      matched_code: 'FLX123456',
+      content: 'ORD123456',
+      matched_code: 'ORD123456',
       account_suffix: '2004',
       occurred_at: '2026-12-20T12:38:00+07:00',
       received_at: '2026-12-20T05:00:00.000Z',
