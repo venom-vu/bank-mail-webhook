@@ -1,0 +1,59 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please read [docs/troubleshooting.md](../blob/main/docs/troubleshooting.md) first.
+
+        **Never paste real bank e-mails, account numbers, names, passwords, webhook secrets or your `config.yml` as-is.** Redact them. Logs from this service contain ids and reason codes only, so they are safe to share.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Mail rejected / not received (IMAP, DKIM)
+        - Mail not parsed (bank template)
+        - Webhook delivery / signature
+        - CLI
+        - Docker / deployment
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: bank
+    attributes:
+      label: Bank (if relevant)
+      placeholder: sacombank, acb
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log lines or CLI output
+      description: For rejected mails include the reason from `bmw mails --status rejected`.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: v0.1.0 or a commit hash
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: Docker 27 on Ubuntu 24.04, Gmail IMAP

@@ -1,6 +1,8 @@
 # Contributing
 
-Thanks for helping. This project moves money-adjacent data, so changes are reviewed with security and testability in mind.
+Thanks for helping. This project moves money-adjacent data, so changes are reviewed with security and testability in mind. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+Want a bank that is not supported? Open a "Support a new bank" issue first; do not attach real mails.
 
 ## Setup
 

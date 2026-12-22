@@ -1,0 +1,42 @@
+name: Support a new bank
+description: Request or offer a parser for another bank
+labels: [new-bank]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Parsers are written from **real** mails, never guessed (see [CONTRIBUTING](../blob/main/CONTRIBUTING.md#adding-a-bank)).
+
+        **Do not attach a real `.eml` or paste a real mail here.** It contains personal data. Describe the structure below; redacted samples are shared later in a pull request.
+  - type: input
+    id: bank
+    attributes:
+      label: Bank
+    validations:
+      required: true
+  - type: input
+    id: sender
+    attributes:
+      label: Sender address of the balance-alert mail
+      placeholder: noreply@bank.example
+    validations:
+      required: true
+  - type: input
+    id: dkim
+    attributes:
+      label: DKIM signing domain(s), if you checked (`d=` in DKIM-Signature)
+      description: Gmail → Show original. Tell us whether `Message-ID` is listed in `h=`.
+  - type: textarea
+    id: format
+    attributes:
+      label: What the mail looks like
+      description: Subject pattern, whether the body is an HTML table or plain text, which fields it shows (amount, direction, time, description, balance, transaction id). Use made-up values.
+    validations:
+      required: true
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Can you help?
+      options:
+        - label: I can provide redacted samples (incoming, outgoing, and one where the payer typed a code)
+        - label: I can implement the parser and send a pull request

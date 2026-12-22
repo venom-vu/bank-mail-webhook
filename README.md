@@ -98,6 +98,6 @@ Without Docker: Node **26.15.1** and pnpm **12**, then `pnpm install && pnpm bui
 
 ## Contributing, security, license
 
-- Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+- Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Changes are tracked in [CHANGELOG.md](CHANGELOG.md).
 - Report vulnerabilities privately: see [SECURITY.md](SECURITY.md).
 - [MIT](LICENSE)
