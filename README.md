@@ -40,7 +40,7 @@ This is an MVP. What is and is not verified:
 
 | | |
 |---|---|
-| Banks | **Sacombank** and **ACB** (balance alerts, incoming and outgoing). Vietcombank is planned |
+| Banks | **Sacombank** and **ACB** (balance alerts, incoming and outgoing). more banks can be added as separate parsers |
 | Mail source | IMAP (IDLE + polling fallback, auto-reconnect), read-only |
 | Storage | SQLite (built into Node 26). Postgres is planned as an option |
 | Verified | Unit/integration tests; real Sacombank mails checked end to end against live DKIM DNS records; the Docker image built and run |

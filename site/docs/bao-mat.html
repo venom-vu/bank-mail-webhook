@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bảo mật | Tài liệu bank-mail-webhook</title>
+<meta name="description" content="Dịch vụ biến email thành sự kiện có thể dẫn tới việc chuyển tiền trong hệ thống của bạn, nên rủi ro chính là mail bị giả hoặc bị phát lại. Báo lỗ hổng riên">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23c2f34f'/%3E%3Crect x='4' y='4' width='3' height='8' fill='%230c1100'/%3E%3C/svg%3E">
+<script>
+  document.documentElement.classList.add('js');
+  try { var t = localStorage.getItem('bmw-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hdr">
+  <div class="wrap">
+    <a class="brand" href="../">bank-mail-webhook</a>
+    <nav class="nav" aria-label="Chính">
+      <a href="../">Trang chủ</a>
+      <a href="./" aria-current="page">Tài liệu</a>
+    </nav>
+    <div class="hdr-r">
+      <button type="button" class="menu-btn" data-menu>Mục lục</button>
+      <button type="button" class="search" data-open-palette aria-label="Tìm trong tài liệu"><span>Tìm</span><kbd>Ctrl K</kbd></button>
+      <a href="https://github.com/venom-vu/bank-mail-webhook">GitHub</a>
+      <button type="button" data-theme-toggle aria-label="Đổi giao diện sáng/tối"></button>
+    </div>
+  </div>
+</header>
+
+<div class="docs">
+  <nav class="side" aria-label="Mục lục">
+    <h4>BẮT ĐẦU</h4>
+    <a href="index.html">Tổng quan</a>
+    <a href="bat-dau.html">Bắt đầu nhanh</a>
+    <h4>SỬ DỤNG</h4>
+    <a href="cau-hinh.html">Cấu hình</a>
+    <a href="webhook.html">Webhook</a>
+    <a href="cli.html">CLI</a>
+    <h4>VẬN HÀNH</h4>
+    <a href="trien-khai.html">Triển khai</a>
+    <a href="giam-sat.html">Giám sát</a>
+    <a href="su-co.html">Xử lý sự cố</a>
+    <h4>HỆ THỐNG</h4>
+    <a href="kien-truc.html">Kiến trúc</a>
+    <a href="bao-mat.html" class="on" aria-current="page">Bảo mật</a>
+    <a class="sub" href="#bs-moi-de-doa">Mối đe doạ và biện pháp</a>
+    <a class="sub" href="#bs-luu-tru">Dữ liệu lưu và ghi log</a>
+    <a class="sub" href="#bs-ngoai-pham-vi">Ngoài phạm vi</a>
+    <a class="sub" href="#bs-checklist">Checklist tăng cường bảo mật</a>
+  </nav>
+
+  <main class="doc">
+    <header>
+      <span class="idx">HỆ THỐNG</span>
+      <h1>Bảo mật</h1>
+    </header>
+
+    <p>Dịch vụ biến <strong>email</strong> thành sự kiện có thể dẫn tới việc chuyển tiền trong hệ thống của bạn, nên rủi ro chính là mail bị giả hoặc bị phát lại. Báo lỗ hổng riêng tư qua tab Security của repo (Report a vulnerability), không mở issue công khai.</p>
+
+          <h2 class="sub" id="bs-moi-de-doa">Mối đe doạ và biện pháp</h2>
+          <div class="tw"><table>
+            <thead><tr><th>Mối đe doạ</th><th>Biện pháp</th></tr></thead>
+            <tbody>
+              <tr><td>Giả From</td><td>From phải nằm trong allowlist <strong>và</strong> mail có chữ ký DKIM hợp lệ từ chính tên miền ngân hàng (<code>d=</code>), căn chỉnh với From, bao phủ From và Message-ID, không có <code>l=</code>. Chữ ký của nền tảng gửi mail (ví dụ <code>amazonses.com</code>) không bao giờ được tính. SPF cố ý không dùng vì nó xác thực miền của nền tảng chứ không phải của ngân hàng. Allowlist kiểm tra trước nên mail giả không tốn lượt tra DNS</td></tr>
+              <tr><td>Sửa thân mail sau khi ký</td><td>Hash thân mail DKIM sai, mail bị từ chối</td></tr>
+              <tr><td>Phát lại mail thật</td><td>Chống trùng theo <code>Message-ID</code> (phải được ký) hoặc mã giao dịch của ngân hàng</td></tr>
+              <tr><td>Webhook giả hoặc phát lại</td><td>HMAC-SHA256 trên <code>timestamp.body</code>, timestamp mới mỗi lần thử</td></tr>
+              <tr><td>Webhook gửi nhầm host</td><td>Không bao giờ theo redirect</td></tr>
+              <tr><td>Nội dung do người chuyển nhập</td><td>Là dữ liệu không đáng tin: ký tự điều khiển bị bỏ khi CLI in ra, không bao giờ được thực thi hay nối vào truy vấn. Bên nhận cũng nên xử lý như vậy</td></tr>
+              <tr><td>Lộ secret</td><td>Thông tin đăng nhập lấy từ môi trường, không ghi log, đầu ra lỗi chỉ có thông điệp</td></tr>
+            </tbody>
+          </table></div>
+
+          <h2 class="sub" id="bs-luu-tru">Dữ liệu lưu và ghi log</h2>
+          <p><strong>Lưu:</strong> giao dịch đã phân tích (số tiền, thời gian, nội dung, 4 số cuối tài khoản, <code>Message-ID</code>), trạng thái gửi, và metadata của mail bị từ chối. <strong>Thân mail không bao giờ được lưu.</strong> Nội dung có thể chứa tên người chuyển nên hãy bảo vệ volume database. <strong>Log:</strong> chỉ id và mã lý do.</p>
+
+          <h2 class="sub" id="bs-ngoai-pham-vi">Ngoài phạm vi</h2>
+          <ul>
+            <li>Hộp thư hoặc mật khẩu ứng dụng bị chiếm (kẻ có quyền vào hộp thư vẫn xoá được mail).</li>
+            <li>Người gửi của ngân hàng bị chiếm, hoặc ngân hàng ký sai.</li>
+            <li>Giả mạo DNS: khoá DKIM lấy qua resolver của host, không có DNSSEC. Hãy dùng resolver đáng tin và có xác thực.</li>
+            <li>Logic của hệ thống nhận: mail có thể đến muộn, sai thứ tự hoặc không đến.</li>
+          </ul>
+
+          <h2 class="sub" id="bs-checklist">Checklist tăng cường bảo mật</h2>
+          <ul>
+            <li>Dùng mật khẩu ứng dụng IMAP, giữ <code>.env</code> ngoài version control.</li>
+            <li>Dùng <code>https://</code>, xác minh chữ ký <strong>và</strong> timestamp, xử lý idempotent theo <code>txn_id</code>.</li>
+            <li>Mỗi bên nhận một secret riêng (<code>openssl rand -hex 32</code>) và đổi ngay nếu bị lộ.</li>
+            <li>Để <code>includeRaw: false</code> trừ khi cần nội dung người chuyển nhập.</li>
+            <li>Chạy image có sẵn và giữ volume dữ liệu ở chế độ riêng tư.</li>
+          </ul>
+
+    <div class="next">
+      <a href="kien-truc.html"><small>Trước</small>Kiến trúc</a>
+      <span></span>
+    </div>
+  </main>
+</div>
+
+<div class="pal" hidden role="dialog" aria-modal="true" aria-label="Tìm trong tài liệu">
+  <div class="pal-box">
+    <input class="pal-in" type="text" placeholder="Tìm mục trong tài liệu" aria-label="Tìm" autocomplete="off" spellcheck="false">
+    <ul class="pal-list" role="listbox"></ul>
+  </div>
+</div>
+
+<script src="search.js"></script>
+<script src="../app.js"></script>
+</body>
+</html>

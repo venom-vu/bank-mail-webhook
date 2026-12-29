@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bắt đầu nhanh | Tài liệu bank-mail-webhook</title>
+<meta name="description" content="Cần Docker với Compose (hoặc Node 26.15.1 và pnpm 12), tài khoản ngân hàng đã bật email biến động số dư, và một hộp thư đọc được qua IMAP.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23c2f34f'/%3E%3Crect x='4' y='4' width='3' height='8' fill='%230c1100'/%3E%3C/svg%3E">
+<script>
+  document.documentElement.classList.add('js');
+  try { var t = localStorage.getItem('bmw-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hdr">
+  <div class="wrap">
+    <a class="brand" href="../">bank-mail-webhook</a>
+    <nav class="nav" aria-label="Chính">
+      <a href="../">Trang chủ</a>
+      <a href="./" aria-current="page">Tài liệu</a>
+    </nav>
+    <div class="hdr-r">
+      <button type="button" class="menu-btn" data-menu>Mục lục</button>
+      <button type="button" class="search" data-open-palette aria-label="Tìm trong tài liệu"><span>Tìm</span><kbd>Ctrl K</kbd></button>
+      <a href="https://github.com/venom-vu/bank-mail-webhook">GitHub</a>
+      <button type="button" data-theme-toggle aria-label="Đổi giao diện sáng/tối"></button>
+    </div>
+  </div>
+</header>
+
+<div class="docs">
+  <nav class="side" aria-label="Mục lục">
+    <h4>BẮT ĐẦU</h4>
+    <a href="index.html">Tổng quan</a>
+    <a href="bat-dau.html" class="on" aria-current="page">Bắt đầu nhanh</a>
+    <a class="sub" href="#bd-hop-thu">1. Chuẩn bị hộp thư</a>
+    <a class="sub" href="#bd-cau-hinh">2. Cấu hình</a>
+    <a class="sub" href="#bd-chay">3. Chạy</a>
+    <a class="sub" href="#bd-thu">4. Thử bằng chuyển khoản thật</a>
+    <a class="sub" href="#bd-chay-that">5. Chạy thật</a>
+    <h4>SỬ DỤNG</h4>
+    <a href="cau-hinh.html">Cấu hình</a>
+    <a href="webhook.html">Webhook</a>
+    <a href="cli.html">CLI</a>
+    <h4>VẬN HÀNH</h4>
+    <a href="trien-khai.html">Triển khai</a>
+    <a href="giam-sat.html">Giám sát</a>
+    <a href="su-co.html">Xử lý sự cố</a>
+    <h4>HỆ THỐNG</h4>
+    <a href="kien-truc.html">Kiến trúc</a>
+    <a href="bao-mat.html">Bảo mật</a>
+  </nav>
+
+  <main class="doc">
+    <header>
+      <span class="idx">BẮT ĐẦU</span>
+      <h1>Bắt đầu nhanh</h1>
+    </header>
+
+    <p>Cần Docker với Compose (hoặc Node 26.15.1 và pnpm 12), tài khoản ngân hàng đã bật email biến động số dư, và một hộp thư đọc được qua IMAP.</p>
+
+          <h2 class="sub" id="bd-hop-thu">1. Chuẩn bị hộp thư</h2>
+          <p>Dịch vụ mở hộp thư ở chế độ <strong>chỉ đọc</strong> và chỉ tải mail từ địa chỉ của ngân hàng.</p>
+          <ul>
+            <li><strong>Gmail:</strong> bật xác minh 2 bước, bật IMAP, rồi tạo <strong>mật khẩu ứng dụng</strong> (Tài khoản Google, Bảo mật) để dùng làm <code>IMAP_PASSWORD</code>. Không dùng mật khẩu thường.</li>
+            <li><strong>Nhà cung cấp khác:</strong> đặt <code>imap.host</code>, cổng 993, và dùng mật khẩu ứng dụng nếu có.</li>
+            <li><strong>Mail ngân hàng ở hộp thư khác:</strong> chuyển tiếp thông thường vẫn giữ chữ ký DKIM nên có thể dùng.</li>
+          </ul>
+
+          <h2 class="sub" id="bd-cau-hinh">2. Cấu hình</h2>
+          <div class="code"><pre><code>cp config.example.yml config.yml
+cp .env.example .env
+openssl rand -hex 32        <span class="c"># dùng làm webhook secret</span></code></pre></div>
+          <p>Điền <code>IMAP_PASSWORD</code> và <code>WEBHOOK_SECRET</code> vào <code>.env</code>. Trong <code>config.yml</code>, tối thiểu sửa:</p>
+          <div class="tw"><table>
+            <thead><tr><th>Khoá</th><th>Đặt thành</th></tr></thead>
+            <tbody>
+              <tr><td><code>imap.user</code></td><td>Địa chỉ hộp thư của bạn</td></tr>
+              <tr><td><code>banks</code></td><td>Ngân hàng bạn dùng, ví dụ <code>[sacombank]</code></td></tr>
+              <tr><td><code>webhooks[].url</code></td><td>URL bên nhận</td></tr>
+              <tr><td><code>webhooks[].secret</code></td><td><code>${WEBHOOK_SECRET}</code></td></tr>
+              <tr><td><code>webhooks[].pattern</code></td><td>Regex mã đơn, ví dụ <code>ORD\d{6}</code></td></tr>
+            </tbody>
+          </table></div>
+          <p><code>config.yml</code> và <code>.env</code> đã được git bỏ qua. Không commit chúng.</p>
+
+          <h2 class="sub" id="bd-chay">3. Chạy</h2>
+          <div class="code"><pre><code>docker compose up -d
+docker compose logs -f</code></pre></div>
+          <p>Log mong đợi: <code>imap connected</code>, <code>imap position initialised</code>, <code>started</code>.</p>
+          <div class="note"><p><b>Lần đầu</b> chỉ xử lý mail đến <strong>sau</strong> khi khởi động. Muốn xử lý cả mail của N ngày trước, đặt <code>imap.backfillDays</code> (tối đa 30) trước lần chạy đầu. Giá trị này chỉ áp dụng một lần.</p></div>
+
+          <h2 class="sub" id="bd-thu">4. Thử bằng chuyển khoản thật</h2>
+          <p>Trước khi nối hệ thống thật, có thể kiểm tra chữ ký bằng <code>TEST_SECRET=&lt;secret&gt; node examples/dev-receiver.mjs</code> (lắng nghe <code>127.0.0.1:8787</code>). Từ trong Docker, <code>127.0.0.1</code> là chính container; trên Docker Desktop dùng <code>host.docker.internal</code>.</p>
+          <p>Chuyển một khoản nhỏ có mã đơn trong nội dung (ví dụ <code>ORD123456</code>), chờ mail (vài giây đến vài phút), rồi kiểm tra:</p>
+          <div class="code"><pre><code>docker compose exec bmw node dist/cli.js txns
+docker compose exec bmw node dist/cli.js deliveries</code></pre></div>
+          <p><code>txns</code> có giao dịch nghĩa là mail đã qua xác minh. <code>delivered</code> nghĩa là bên nhận trả <code>2xx</code>. Hãy kiểm tra <code>matched_code</code> còn nguyên, vì ngân hàng có thể cắt hoặc sửa nội dung người chuyển nhập.</p>
+
+          <h2 class="sub" id="bd-chay-that">5. Chạy thật</h2>
+          <ul>
+            <li>Dùng URL <code>https://</code>, xác minh chữ ký và timestamp (<a href="webhook.html#wh-chu-ky">cách xác minh</a>).</li>
+            <li>Xử lý idempotent theo <code>txn_id</code> và tự quyết định cách xử lý thiếu tiền, thừa tiền, mail đến muộn.</li>
+            <li>Chạy đúng một instance và giữ volume dữ liệu (<a href="trien-khai.html">Triển khai</a>), đọc <a href="bao-mat.html#bs-checklist">checklist bảo mật</a>.</li>
+          </ul>
+
+    <div class="next">
+      <a href="index.html"><small>Trước</small>Tổng quan</a>
+      <a class="r" href="cau-hinh.html"><small>Tiếp</small>Cấu hình</a>
+    </div>
+  </main>
+</div>
+
+<div class="pal" hidden role="dialog" aria-modal="true" aria-label="Tìm trong tài liệu">
+  <div class="pal-box">
+    <input class="pal-in" type="text" placeholder="Tìm mục trong tài liệu" aria-label="Tìm" autocomplete="off" spellcheck="false">
+    <ul class="pal-list" role="listbox"></ul>
+  </div>
+</div>
+
+<script src="search.js"></script>
+<script src="../app.js"></script>
+</body>
+</html>

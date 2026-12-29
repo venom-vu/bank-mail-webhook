@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Triển khai | Tài liệu bank-mail-webhook</title>
+<meta name="description" content="docker-compose.yml mount config.yml chỉ đọc, lấy secret từ .env, lưu dữ liệu ở volume bmw-data. Container chạy bằng user không đặc quyền, filesystem gốc ch">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23c2f34f'/%3E%3Crect x='4' y='4' width='3' height='8' fill='%230c1100'/%3E%3C/svg%3E">
+<script>
+  document.documentElement.classList.add('js');
+  try { var t = localStorage.getItem('bmw-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hdr">
+  <div class="wrap">
+    <a class="brand" href="../">bank-mail-webhook</a>
+    <nav class="nav" aria-label="Chính">
+      <a href="../">Trang chủ</a>
+      <a href="./" aria-current="page">Tài liệu</a>
+    </nav>
+    <div class="hdr-r">
+      <button type="button" class="menu-btn" data-menu>Mục lục</button>
+      <button type="button" class="search" data-open-palette aria-label="Tìm trong tài liệu"><span>Tìm</span><kbd>Ctrl K</kbd></button>
+      <a href="https://github.com/venom-vu/bank-mail-webhook">GitHub</a>
+      <button type="button" data-theme-toggle aria-label="Đổi giao diện sáng/tối"></button>
+    </div>
+  </div>
+</header>
+
+<div class="docs">
+  <nav class="side" aria-label="Mục lục">
+    <h4>BẮT ĐẦU</h4>
+    <a href="index.html">Tổng quan</a>
+    <a href="bat-dau.html">Bắt đầu nhanh</a>
+    <h4>SỬ DỤNG</h4>
+    <a href="cau-hinh.html">Cấu hình</a>
+    <a href="webhook.html">Webhook</a>
+    <a href="cli.html">CLI</a>
+    <h4>VẬN HÀNH</h4>
+    <a href="trien-khai.html" class="on" aria-current="page">Triển khai</a>
+    <a class="sub" href="#td-quy-tac">Quy tắc</a>
+    <a class="sub" href="#td-compose">Docker Compose</a>
+    <a class="sub" href="#td-khong-file">Host không mount được file</a>
+    <a class="sub" href="#td-khong-docker">Không dùng Docker</a>
+    <a href="giam-sat.html">Giám sát</a>
+    <a href="su-co.html">Xử lý sự cố</a>
+    <h4>HỆ THỐNG</h4>
+    <a href="kien-truc.html">Kiến trúc</a>
+    <a href="bao-mat.html">Bảo mật</a>
+  </nav>
+
+  <main class="doc">
+    <header>
+      <span class="idx">VẬN HÀNH</span>
+      <h1>Triển khai</h1>
+    </header>
+
+    <h2 class="sub" id="td-quy-tac">Quy tắc</h2>
+          <ul>
+            <li><strong>Chạy đúng một instance.</strong> Hai instance sẽ cùng đọc một hộp thư và dùng chung một file SQLite. Tắt rolling update nếu nền tảng có.</li>
+            <li><strong>Giữ volume dữ liệu</strong> (<code>/app/data</code>). Mất nó là mất vị trí đọc hộp thư và lịch sử gửi.</li>
+            <li>URL webhook phải truy cập được <strong>từ trong container</strong>. <code>localhost</code> là chính container.</li>
+          </ul>
+
+          <h2 class="sub" id="td-compose">Docker Compose</h2>
+          <p><code>docker-compose.yml</code> mount <code>config.yml</code> chỉ đọc, lấy secret từ <code>.env</code>, lưu dữ liệu ở volume <code>bmw-data</code>. Container chạy bằng user không đặc quyền, filesystem gốc chỉ đọc, không capability.</p>
+          <div class="code"><pre><code><span class="c"># nâng cấp (migration chạy tự động)</span>
+git pull
+docker compose up -d --build
+
+<span class="c"># sao lưu: dừng trước để WAL được ghi vào file; &lt;project&gt; là tên project Compose</span>
+docker compose stop bmw
+docker run --rm -v &lt;project&gt;_bmw-data:/data -v "$PWD":/backup busybox cp /data/bmw.sqlite /backup/
+docker compose start bmw</code></pre></div>
+          <p>Database chứa nội dung chuyển khoản (có thể có tên người), nên hãy lưu bản sao lưu riêng tư.</p>
+
+          <h2 class="sub" id="td-khong-file">Host không mount được file</h2>
+          <p>Nền tảng build từ git có thể truyền cả cấu hình qua biến môi trường. Mã hoá file bằng <code>base64 -i config.yml | tr -d '\n'</code> rồi đặt vào <code>BMW_CONFIG_B64</code> (hoặc đặt văn bản thường vào <code>BMW_CONFIG_YAML</code>). Biến này được ưu tiên hơn <code>BMW_CONFIG</code>, và đổi biến thì phải restart.</p>
+          <div class="code"><pre><code>services:
+  bmw:
+    build: .
+    restart: unless-stopped
+    environment:
+      BMW_CONFIG_B64: ${BMW_CONFIG_B64:?hãy đặt BMW_CONFIG_B64}
+    volumes:
+      - bmw-data:/app/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  bmw-data:</code></pre></div>
+
+          <h2 class="sub" id="td-khong-docker">Không dùng Docker</h2>
+          <p>Cần Node <strong>26.15.1</strong> và pnpm <strong>12</strong>. Hãy chạy dưới process supervisor (ví dụ systemd với <code>Restart=always</code>) bằng user không đặc quyền.</p>
+          <div class="code"><pre><code>pnpm install --frozen-lockfile
+pnpm build
+node dist/main.js config.yml</code></pre></div>
+
+    <div class="next">
+      <a href="cli.html"><small>Trước</small>CLI</a>
+      <a class="r" href="giam-sat.html"><small>Tiếp</small>Giám sát</a>
+    </div>
+  </main>
+</div>
+
+<div class="pal" hidden role="dialog" aria-modal="true" aria-label="Tìm trong tài liệu">
+  <div class="pal-box">
+    <input class="pal-in" type="text" placeholder="Tìm mục trong tài liệu" aria-label="Tìm" autocomplete="off" spellcheck="false">
+    <ul class="pal-list" role="listbox"></ul>
+  </div>
+</div>
+
+<script src="search.js"></script>
+<script src="../app.js"></script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cấu hình | Tài liệu bank-mail-webhook</title>
+<meta name="description" content="Một file YAML, mặc định ./config.yml (đổi bằng đối số CLI đầu tiên hoặc BMW_CONFIG). Ví dụ đầy đủ ở config.example.yml. ${NAME} được thay bằng biến môi trư">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23c2f34f'/%3E%3Crect x='4' y='4' width='3' height='8' fill='%230c1100'/%3E%3C/svg%3E">
+<script>
+  document.documentElement.classList.add('js');
+  try { var t = localStorage.getItem('bmw-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hdr">
+  <div class="wrap">
+    <a class="brand" href="../">bank-mail-webhook</a>
+    <nav class="nav" aria-label="Chính">
+      <a href="../">Trang chủ</a>
+      <a href="./" aria-current="page">Tài liệu</a>
+    </nav>
+    <div class="hdr-r">
+      <button type="button" class="menu-btn" data-menu>Mục lục</button>
+      <button type="button" class="search" data-open-palette aria-label="Tìm trong tài liệu"><span>Tìm</span><kbd>Ctrl K</kbd></button>
+      <a href="https://github.com/venom-vu/bank-mail-webhook">GitHub</a>
+      <button type="button" data-theme-toggle aria-label="Đổi giao diện sáng/tối"></button>
+    </div>
+  </div>
+</header>
+
+<div class="docs">
+  <nav class="side" aria-label="Mục lục">
+    <h4>BẮT ĐẦU</h4>
+    <a href="index.html">Tổng quan</a>
+    <a href="bat-dau.html">Bắt đầu nhanh</a>
+    <h4>SỬ DỤNG</h4>
+    <a href="cau-hinh.html" class="on" aria-current="page">Cấu hình</a>
+    <a class="sub" href="#ch-khoa">Các khoá</a>
+    <a class="sub" href="#ch-ma-don">Mã đơn và nhiều bên nhận</a>
+    <a href="webhook.html">Webhook</a>
+    <a href="cli.html">CLI</a>
+    <h4>VẬN HÀNH</h4>
+    <a href="trien-khai.html">Triển khai</a>
+    <a href="giam-sat.html">Giám sát</a>
+    <a href="su-co.html">Xử lý sự cố</a>
+    <h4>HỆ THỐNG</h4>
+    <a href="kien-truc.html">Kiến trúc</a>
+    <a href="bao-mat.html">Bảo mật</a>
+  </nav>
+
+  <main class="doc">
+    <header>
+      <span class="idx">SỬ DỤNG</span>
+      <h1>Cấu hình</h1>
+    </header>
+
+    <p>Một file YAML, mặc định <code>./config.yml</code> (đổi bằng đối số CLI đầu tiên hoặc <code>BMW_CONFIG</code>). Ví dụ đầy đủ ở <code>config.example.yml</code>. <code>${NAME}</code> được thay bằng biến môi trường, thiếu biến thì dịch vụ báo lỗi khi khởi động. Cấu hình chỉ đọc một lần nên sửa xong phải restart.</p>
+
+          <h2 class="sub" id="ch-khoa">Các khoá</h2>
+          <div class="tw"><table>
+            <thead><tr><th>Khoá</th><th>Mặc định</th><th>Ý nghĩa</th></tr></thead>
+            <tbody>
+              <tr><td><code>imap.host</code>, <code>user</code>, <code>password</code></td><td>-</td><td>Đăng nhập IMAP (dùng mật khẩu ứng dụng)</td></tr>
+              <tr><td><code>imap.port</code> / <code>secure</code> / <code>mailbox</code></td><td><code>993</code> / <code>true</code> / <code>INBOX</code></td><td>Kết nối và thư mục theo dõi</td></tr>
+              <tr><td><code>imap.pollIntervalSeconds</code></td><td><code>60</code></td><td>Poll dự phòng khi IDLE chết âm thầm (tối thiểu 10)</td></tr>
+              <tr><td><code>imap.backfillDays</code></td><td><code>0</code></td><td>Lần đầu, xử lý thêm mail của N ngày gần nhất (tối đa 30)</td></tr>
+              <tr><td><code>imap.maxMessageBytes</code></td><td><code>2000000</code></td><td>Mail lớn hơn bị bỏ qua</td></tr>
+              <tr><td><code>banks</code></td><td>-</td><td>Ngân hàng được bật. Hiện hỗ trợ <code>sacombank</code>, <code>acb</code></td></tr>
+              <tr><td><code>emitDirections</code></td><td><code>[in]</code></td><td>Thêm <code>out</code> để chuyển cả tiền ra</td></tr>
+              <tr><td><code>webhooks[].name</code>, <code>url</code></td><td>-</td><td>Tên (duy nhất) và URL nhận</td></tr>
+              <tr><td><code>webhooks[].secret</code></td><td>-</td><td>Khoá HMAC, tối thiểu 16 ký tự</td></tr>
+              <tr><td><code>webhooks[].pattern</code></td><td>không có</td><td>Regex mã đơn. Không có thì nhận mọi giao dịch</td></tr>
+              <tr><td><code>webhooks[].deliverUnmatched</code></td><td><code>false</code></td><td>Gửi cả giao dịch không khớp pattern (<code>matched_code</code> là <code>null</code>)</td></tr>
+              <tr><td><code>webhooks[].includeRaw</code></td><td><code>false</code></td><td>Thêm <code>raw_content</code> vào sự kiện</td></tr>
+              <tr><td><code>webhooks[].maxAttempts</code> / <code>baseDelaySeconds</code> / <code>timeoutSeconds</code></td><td><code>8</code> / <code>30</code> / <code>10</code></td><td>Số lần thử, độ trễ gốc, timeout</td></tr>
+              <tr><td><code>database.path</code></td><td><code>./data/bmw.sqlite</code></td><td>File SQLite (<code>/app/data</code> trong Docker)</td></tr>
+              <tr><td><code>health</code>, <code>alerts</code></td><td>tắt</td><td>Xem <a href="giam-sat.html">Giám sát</a></td></tr>
+            </tbody>
+          </table></div>
+
+          <h2 class="sub" id="ch-ma-don">Mã đơn và nhiều bên nhận</h2>
+          <p>Mỗi webhook có <code>pattern</code> riêng, nên một hộp thư nuôi được nhiều hệ thống. Regex chạy trên nội dung <strong>gốc</strong> của ngân hàng, không phân biệt hoa thường. Nếu có nhóm bắt thì dùng nhóm 1. <code>matched_code</code> luôn viết hoa. Ví dụ <code>ORD\d{6}</code> khớp <code>nap ord123456</code> cho <code>ORD123456</code>.</p>
+          <div class="code"><pre><code>webhooks:
+  - name: shop
+    url: https://shop.example.com/hooks/bank
+    secret: ${SHOP_SECRET}
+    pattern: 'SHP\d{6}'
+  - name: audit
+    url: https://audit.example.com/hooks/bank
+    secret: ${AUDIT_SECRET}          <span class="c"># không có pattern: nhận mọi giao dịch</span></code></pre></div>
+
+    <div class="next">
+      <a href="bat-dau.html"><small>Trước</small>Bắt đầu nhanh</a>
+      <a class="r" href="webhook.html"><small>Tiếp</small>Webhook</a>
+    </div>
+  </main>
+</div>
+
+<div class="pal" hidden role="dialog" aria-modal="true" aria-label="Tìm trong tài liệu">
+  <div class="pal-box">
+    <input class="pal-in" type="text" placeholder="Tìm mục trong tài liệu" aria-label="Tìm" autocomplete="off" spellcheck="false">
+    <ul class="pal-list" role="listbox"></ul>
+  </div>
+</div>
+
+<script src="search.js"></script>
+<script src="../app.js"></script>
+</body>
+</html>

@@ -40,7 +40,7 @@ Chi tiết hơn: [docs/architecture.md](docs/architecture.md) (tiếng Anh).
 
 | | |
 |---|---|
-| Ngân hàng | **Sacombank** và **ACB** (thông báo biến động số dư, cả tiền vào và tiền ra). Vietcombank nằm trong kế hoạch |
+| Ngân hàng | **Sacombank** và **ACB** (thông báo biến động số dư, cả tiền vào và tiền ra). có thể bổ sung thêm ngân hàng khác, mỗi ngân hàng là một parser riêng |
 | Nguồn mail | IMAP (IDLE kèm polling dự phòng, tự kết nối lại), chỉ đọc |
 | Lưu trữ | SQLite (tích hợp sẵn trong Node 26). Postgres là tuỳ chọn dự kiến |
 | Đã kiểm chứng | Unit/integration test; mail Sacombank thật được kiểm tra đầu cuối với bản ghi DNS DKIM thật; image Docker đã được build và chạy |

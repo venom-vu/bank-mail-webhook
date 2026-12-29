@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bank-mail-webhook | Email ngân hàng thành webhook</title>
+<meta name="description" content="Dịch vụ tự host, mã nguồn mở: đọc email biến động số dư, xác minh DKIM, gửi webhook có chữ ký tới hệ thống của bạn.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23c2f34f'/%3E%3Crect x='4' y='4' width='3' height='8' fill='%230c1100'/%3E%3C/svg%3E">
+<script>
+  document.documentElement.classList.add('js');
+  try { var t = localStorage.getItem('bmw-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="hdr">
+  <div class="wrap">
+    <a class="brand" href="./">bank-mail-webhook</a>
+    <nav class="nav" aria-label="Chính">
+      <a href="#quy-trinh">Quy trình</a>
+      <a href="#bao-mat">Bảo mật</a>
+      <a href="#bat-dau">Bắt đầu</a>
+    </nav>
+    <div class="hdr-r">
+      <a href="docs/">Tài liệu</a>
+      <a href="https://github.com/venom-vu/bank-mail-webhook">GitHub</a>
+      <button type="button" data-theme-toggle aria-label="Đổi giao diện sáng/tối"></button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow">MÃ NGUỒN MỞ / MIT / TỰ HOST</p>
+        <h1>Email ngân hàng<br>thành <span class="mark">webhook</span>.</h1>
+        <p class="lead">Đọc email biến động số dư qua IMAP, xác minh người gửi bằng DKIM, rồi gửi webhook có chữ ký tới hệ thống của bạn. Không cần API ngân hàng trả phí.</p>
+        <div class="cta">
+          <a class="btn primary" href="docs/bat-dau.html">Bắt đầu</a>
+          <a class="btn" href="https://github.com/venom-vu/bank-mail-webhook">Xem mã nguồn</a>
+        </div>
+      </div>
+
+      <div class="term" data-term>
+        <div class="term-bar"><span>minh hoạ luồng xử lý</span><span>bmw</span></div>
+        <div class="term-body">
+          <p class="l cmd" data-d="600">$ docker compose up -d</p>
+          <p class="l"><span class="ts">12:38:02</span><span class="k">imap</span><span>connected</span></p>
+          <p class="l" data-d="900"><span class="ts">12:38:02</span><span class="k">bmw</span><span>started</span></p>
+          <p class="l gap"><span class="ts">12:38:41</span><span class="k">mail</span><span>DKIM hợp lệ, From trong allowlist</span></p>
+          <p class="l"><span class="ts">12:38:41</span><span class="k">parse</span><span>sacombank  in  3.000 VND</span></p>
+          <p class="l"><span class="ts">12:38:41</span><span class="k">store</span><span>giao dịch mới</span></p>
+          <p class="l" data-d="260"><span class="ts">12:38:41</span><span class="k">send</span><span>POST shop.example.com/hooks/bank</span></p>
+          <p class="l raw" data-d="260">X-BMW-Signature: t=1766200000,v1=9f2c1a...</p>
+          <p class="l raw" data-d="260">{ "amount": 3000, "matched_code": "ORD123456" }</p>
+          <p class="l" data-d="1100"><span class="ts">12:38:42</span><span class="k">send</span><span>200 delivered</span></p>
+          <p class="l bad gap"><span class="ts">12:41:09</span><span class="k">mail</span><span>rejected  dkim-failed</span></p>
+          <p class="l bad" data-d="900"><span class="ts">12:41:09</span><span class="k">send</span><span>không có gì được gửi</span></p>
+          <p class="l cmd gap">$ <span class="caret"></span></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="quy-trinh">
+    <div class="wrap">
+      <div class="sec-head rv">
+        <div><span class="idx">01 / QUY TRÌNH</span><h2>Bốn bước, mỗi bước một việc.</h2></div>
+        <p>Nguồn mail, parser ngân hàng và nơi nhận đều là plugin độc lập.</p>
+      </div>
+      <ol class="flow rv">
+        <li><span class="n">01</span><h3>Kiểm tra</h3><p>Người gửi và chữ ký DKIM của ngân hàng.</p></li>
+        <li><span class="n">02</span><h3>Phân tích</h3><p>Chiều giao dịch, số tiền, thời gian, nội dung.</p></li>
+        <li><span class="n">03</span><h3>Lưu</h3><p>Ghi vào SQLite, loại bỏ mail trùng.</p></li>
+        <li><span class="n">04</span><h3>Gửi</h3><p>Webhook ký HMAC, thử lại, replay.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="bao-mat">
+    <div class="wrap">
+      <div class="sec-head rv">
+        <div><span class="idx">02 / ĐỘ TIN CẬY</span><h2>Email có thể bị giả mạo. Hệ thống được thiết kế để chống điều đó.</h2></div>
+        <p>Mọi mail đều phải qua kiểm tra trước khi được phân tích.</p>
+      </div>
+
+      <div class="bento rv">
+        <div class="cell c-a">
+          <p class="tag">XÁC MINH NGƯỜI GỬI</p>
+          <h3>Chỉ tin mail do chính ngân hàng ký</h3>
+          <p>Thiếu một điều kiện, mail sẽ bị loại và lý do được ghi lại.</p>
+          <ul class="checks">
+            <li><b>From</b><span>Một địa chỉ duy nhất, nằm trong allowlist của ngân hàng.</span></li>
+            <li><b>DKIM</b><span>Chữ ký có <code>d=</code> là tên miền của chính ngân hàng.</span></li>
+            <li><b>Căn chỉnh</b><span><code>d=</code> khớp với tên miền của From.</span></li>
+            <li><b>Phạm vi ký</b><span>Bao phủ From và Message-ID, không dùng <code>l=</code>.</span></li>
+          </ul>
+        </div>
+
+        <div class="cell c-b">
+          <p class="tag">CHỐNG TRÙNG</p>
+          <h3>Một mail, một giao dịch</h3>
+          <p>Đọc lại hộp thư không tạo sự kiện thứ hai.</p>
+        </div>
+
+        <div class="cell c-c">
+          <p class="tag">GỬI LẠI</p>
+          <h3>Thử lại với độ trễ tăng dần</h3>
+          <div class="bars-wrap">
+            <div class="bars" aria-hidden="true">
+              <span style="--i:1;--h:7%" data-l="30s"></span>
+              <span style="--i:2;--h:12%" data-l="1m"></span>
+              <span style="--i:3;--h:19%" data-l="2m"></span>
+              <span style="--i:4;--h:29%" data-l="4m"></span>
+              <span style="--i:5;--h:43%" data-l="8m"></span>
+              <span style="--i:6;--h:66%" data-l="16m"></span>
+              <span style="--i:7;--h:100%" data-l="32m"></span>
+              <span class="dead" style="--i:8;--h:100%" data-l="dead"></span>
+            </div>
+          </div>
+          <p>Delivery thất bại hẳn vào dead-letter, gửi lại được bằng <code>replay</code>.</p>
+        </div>
+
+        <div class="cell c-d">
+          <p class="tag">CHỮ KÝ WEBHOOK</p>
+          <h3>Bên nhận kiểm tra được webhook là thật</h3>
+          <div class="code"><pre><code>X-BMW-Signature: t=&lt;unix&gt;,v1=&lt;hex&gt;
+v1 = HMAC-SHA256(secret, "&lt;t&gt;." + raw_body)</code></pre></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="bat-dau">
+    <div class="wrap qs">
+      <div class="rv">
+        <span class="idx">03 / BẮT ĐẦU</span>
+        <h2>Chạy được sau vài lệnh.</h2>
+        <p class="qs-note">Cần Docker và một hộp thư đọc được qua IMAP. Hướng dẫn đầy đủ nằm trong <a href="docs/bat-dau.html">tài liệu</a>.</p>
+      </div>
+      <div class="rv">
+        <div class="code"><pre><code>git clone https://github.com/venom-vu/bank-mail-webhook.git
+cd bank-mail-webhook
+
+cp config.example.yml config.yml   <span class="c"># sửa imap.user, webhooks[].url, pattern</span>
+cp .env.example .env               <span class="c"># đặt IMAP_PASSWORD, WEBHOOK_SECRET</span>
+
+docker compose up -d</code></pre></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="ftr">
+  <div class="wrap">
+    <span>MIT</span>
+    <a href="https://github.com/venom-vu/bank-mail-webhook">GitHub</a>
+    <a href="https://github.com/venom-vu/bank-mail-webhook/security/policy">Báo lỗi bảo mật</a>
+    <span class="sp">Không liên kết với ngân hàng nào.</span>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

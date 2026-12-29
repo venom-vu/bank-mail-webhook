@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xử lý sự cố | Tài liệu bank-mail-webhook</title>
+<meta name="description" content="Bắt đầu từ log (docker compose logs -f) và CLI. Log chỉ chứa id và mã lý do, không bao giờ có nội dung mail.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23c2f34f'/%3E%3Crect x='4' y='4' width='3' height='8' fill='%230c1100'/%3E%3C/svg%3E">
+<script>
+  document.documentElement.classList.add('js');
+  try { var t = localStorage.getItem('bmw-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hdr">
+  <div class="wrap">
+    <a class="brand" href="../">bank-mail-webhook</a>
+    <nav class="nav" aria-label="Chính">
+      <a href="../">Trang chủ</a>
+      <a href="./" aria-current="page">Tài liệu</a>
+    </nav>
+    <div class="hdr-r">
+      <button type="button" class="menu-btn" data-menu>Mục lục</button>
+      <button type="button" class="search" data-open-palette aria-label="Tìm trong tài liệu"><span>Tìm</span><kbd>Ctrl K</kbd></button>
+      <a href="https://github.com/venom-vu/bank-mail-webhook">GitHub</a>
+      <button type="button" data-theme-toggle aria-label="Đổi giao diện sáng/tối"></button>
+    </div>
+  </div>
+</header>
+
+<div class="docs">
+  <nav class="side" aria-label="Mục lục">
+    <h4>BẮT ĐẦU</h4>
+    <a href="index.html">Tổng quan</a>
+    <a href="bat-dau.html">Bắt đầu nhanh</a>
+    <h4>SỬ DỤNG</h4>
+    <a href="cau-hinh.html">Cấu hình</a>
+    <a href="webhook.html">Webhook</a>
+    <a href="cli.html">CLI</a>
+    <h4>VẬN HÀNH</h4>
+    <a href="trien-khai.html">Triển khai</a>
+    <a href="giam-sat.html">Giám sát</a>
+    <a href="su-co.html" class="on" aria-current="page">Xử lý sự cố</a>
+    <a class="sub" href="#sc-khong-chay">Dịch vụ không khởi động</a>
+    <a class="sub" href="#sc-khong-thay">Không thấy giao dịch</a>
+    <a class="sub" href="#sc-bi-tu-choi">Mail bị từ chối</a>
+    <a class="sub" href="#sc-loi-gui">Webhook gửi lỗi</a>
+    <h4>HỆ THỐNG</h4>
+    <a href="kien-truc.html">Kiến trúc</a>
+    <a href="bao-mat.html">Bảo mật</a>
+  </nav>
+
+  <main class="doc">
+    <header>
+      <span class="idx">VẬN HÀNH</span>
+      <h1>Xử lý sự cố</h1>
+    </header>
+
+    <p>Bắt đầu từ log (<code>docker compose logs -f</code>) và <a href="cli.html">CLI</a>. Log chỉ chứa id và mã lý do, không bao giờ có nội dung mail.</p>
+
+          <h2 class="sub" id="sc-khong-chay">Dịch vụ không khởi động</h2>
+          <div class="tw"><table>
+            <thead><tr><th>Triệu chứng</th><th>Nguyên nhân</th></tr></thead>
+            <tbody>
+              <tr><td><code>fatal:</code> nêu tên một biến môi trường</td><td><code>${NAME}</code> trong <code>config.yml</code> không có giá trị trong <code>.env</code></td></tr>
+              <tr><td><code>fatal:</code> về kiểm tra cấu hình</td><td>Thiếu hoặc sai một khoá (secret ngắn hơn 16 ký tự, ngân hàng không có)</td></tr>
+              <tr><td>Thoát ngay với lỗi xác thực IMAP</td><td>Sai user hoặc mật khẩu. Dùng mật khẩu ứng dụng, kiểm tra IMAP đã bật</td></tr>
+              <tr><td>Lỗi database</td><td>Volume không ghi được, hoặc hai instance dùng chung một file SQLite</td></tr>
+            </tbody>
+          </table></div>
+
+          <h2 class="sub" id="sc-khong-thay">Không thấy giao dịch</h2>
+          <ol>
+            <li>Mail của ngân hàng có nằm đúng hộp thư và thư mục (<code>imap.mailbox</code>) không?</li>
+            <li>Mail có đến <strong>trước</strong> lần chạy đầu không? Chỉ mail đến sau mới được xử lý, trừ khi đã đặt <code>imap.backfillDays</code>.</li>
+            <li>Xem <code>mails --status rejected</code>, <code>mails --status ignored</code> và <code>unparsed</code>. Ngân hàng đã được bật trong <code>banks</code> chưa?</li>
+            <li>Giao dịch có nhưng không có webhook: kiểm tra <code>emitDirections</code> (mặc định chỉ tiền vào), và <code>pattern</code> có khớp nội dung gốc không (<code>txn &lt;id&gt; --raw</code>, <code>deliverUnmatched</code>).</li>
+          </ol>
+
+          <h2 class="sub" id="sc-bi-tu-choi">Mail bị từ chối</h2>
+          <div class="tw"><table>
+            <thead><tr><th>Lý do</th><th>Ý nghĩa</th></tr></thead>
+            <tbody>
+              <tr><td><code>sender-not-allowed</code></td><td>From không nằm trong allowlist của ngân hàng</td></tr>
+              <tr><td><code>from-missing-or-multiple</code></td><td>Mail không có đúng một địa chỉ From</td></tr>
+              <tr><td><code>dkim-no-signature-from-bank</code></td><td>Không có chữ ký DKIM từ tên miền của ngân hàng (mail giả, hoặc bị forward làm mất chữ ký)</td></tr>
+              <tr><td><code>dkim-failed</code></td><td>Chữ ký không khớp (mail bị sửa) hoặc khoá DKIM không có trong DNS</td></tr>
+              <tr><td><code>dkim-dns-unavailable</code></td><td>DNS lỗi suốt cửa sổ thử lại (6 giờ kể từ lúc mail đến)</td></tr>
+              <tr><td><code>dkim-not-aligned</code></td><td>Tên miền ký không khớp tên miền của From</td></tr>
+              <tr><td><code>dkim-from-not-signed</code>, <code>dkim-message-id-not-signed</code></td><td>Chữ ký không bao phủ From hoặc Message-ID</td></tr>
+              <tr><td><code>dkim-body-length-limited</code></td><td>Chữ ký dùng giới hạn độ dài thân <code>l=</code></td></tr>
+              <tr><td><code>no-message-id</code></td><td>Mail không có Message-ID</td></tr>
+            </tbody>
+          </table></div>
+          <p><strong>Lỗi DNS tạm thời không làm mất mail.</strong> Mail được hoãn (log <code>mail deferred</code>) và thử lại ở mỗi lần poll, mail đến sau chờ phía sau để giữ thứ tự. Chỉ sau 6 giờ DNS vẫn lỗi mới bị từ chối. Mail đã bị từ chối sẽ không được đọc lại, hãy đối soát khoản chuyển đó thủ công. Nếu mail thật bị từ chối vì DNS, hãy sửa resolver của host.</p>
+          <p><code>unparsed</code> liệt kê mail của ngân hàng không đọc được (có thể đã đổi mẫu mail). Hãy mở issue kèm mẫu <strong>đã che thông tin</strong>, không bao giờ đăng mail thật.</p>
+
+          <h2 class="sub" id="sc-loi-gui">Webhook gửi lỗi</h2>
+          <p><code>deliveries --status dead</code> và <code>--status pending</code> hiện lỗi gần nhất.</p>
+          <div class="tw"><table>
+            <thead><tr><th>Lỗi gần nhất</th><th>Cách xử lý</th></tr></thead>
+            <tbody>
+              <tr><td><code>http 401</code>, <code>http 403</code></td><td>Bên nhận từ chối chữ ký: sai secret, đồng hồ lệch quá khoảng 5 phút, hoặc đang xác minh JSON đã parse thay vì raw body</td></tr>
+              <tr><td><code>http 4xx</code> khác</td><td>Chết ngay. Sửa bên nhận rồi <code>replay --dead</code></td></tr>
+              <tr><td><code>http 3xx</code></td><td>Redirect không bao giờ được theo. Dùng URL cuối</td></tr>
+              <tr><td><code>timeout</code>, <code>network error</code></td><td>Bên nhận chậm hoặc không với tới được từ container</td></tr>
+              <tr><td><code>http 5xx</code></td><td>Tự thử lại có lùi dần</td></tr>
+            </tbody>
+          </table></div>
+          <p>Nhận trùng sự kiện là bình thường (ít nhất một lần, hoặc ngân hàng gửi lại thông báo thành mail mới). Hãy chống trùng theo <code>txn_id</code>.</p>
+
+    <div class="next">
+      <a href="giam-sat.html"><small>Trước</small>Giám sát</a>
+      <a class="r" href="kien-truc.html"><small>Tiếp</small>Kiến trúc</a>
+    </div>
+  </main>
+</div>
+
+<div class="pal" hidden role="dialog" aria-modal="true" aria-label="Tìm trong tài liệu">
+  <div class="pal-box">
+    <input class="pal-in" type="text" placeholder="Tìm mục trong tài liệu" aria-label="Tìm" autocomplete="off" spellcheck="false">
+    <ul class="pal-list" role="listbox"></ul>
+  </div>
+</div>
+
+<script src="search.js"></script>
+<script src="../app.js"></script>
+</body>
+</html>

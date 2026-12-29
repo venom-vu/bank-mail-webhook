@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tổng quan | Tài liệu bank-mail-webhook</title>
+<meta name="description" content="Dịch vụ tự host đọc email biến động số dư qua IMAP, xác minh người gửi, trích giao dịch và gửi webhook có chữ ký tới hệ thống của bạn.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23c2f34f'/%3E%3Crect x='4' y='4' width='3' height='8' fill='%230c1100'/%3E%3C/svg%3E">
+<script>
+  document.documentElement.classList.add('js');
+  try { var t = localStorage.getItem('bmw-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hdr">
+  <div class="wrap">
+    <a class="brand" href="../">bank-mail-webhook</a>
+    <nav class="nav" aria-label="Chính">
+      <a href="../">Trang chủ</a>
+      <a href="./" aria-current="page">Tài liệu</a>
+    </nav>
+    <div class="hdr-r">
+      <button type="button" class="menu-btn" data-menu>Mục lục</button>
+      <button type="button" class="search" data-open-palette aria-label="Tìm trong tài liệu"><span>Tìm</span><kbd>Ctrl K</kbd></button>
+      <a href="https://github.com/venom-vu/bank-mail-webhook">GitHub</a>
+      <button type="button" data-theme-toggle aria-label="Đổi giao diện sáng/tối"></button>
+    </div>
+  </div>
+</header>
+
+<div class="docs">
+  <nav class="side" aria-label="Mục lục">
+    <h4>BẮT ĐẦU</h4>
+    <a href="index.html" class="on" aria-current="page">Tổng quan</a>
+    <a class="sub" href="#tq-muc-luc">Các trang</a>
+    <a href="bat-dau.html">Bắt đầu nhanh</a>
+    <h4>SỬ DỤNG</h4>
+    <a href="cau-hinh.html">Cấu hình</a>
+    <a href="webhook.html">Webhook</a>
+    <a href="cli.html">CLI</a>
+    <h4>VẬN HÀNH</h4>
+    <a href="trien-khai.html">Triển khai</a>
+    <a href="giam-sat.html">Giám sát</a>
+    <a href="su-co.html">Xử lý sự cố</a>
+    <h4>HỆ THỐNG</h4>
+    <a href="kien-truc.html">Kiến trúc</a>
+    <a href="bao-mat.html">Bảo mật</a>
+  </nav>
+
+  <main class="doc">
+    <header>
+      <span class="idx">BẮT ĐẦU</span>
+      <h1>Tổng quan</h1>
+    </header>
+
+    <p>Dịch vụ tự host đọc <strong>email biến động số dư</strong> qua IMAP, xác minh người gửi, trích giao dịch và gửi <strong>webhook có chữ ký</strong> tới hệ thống của bạn.</p>
+          <ul>
+            <li><strong>Ngân hàng:</strong> hiện hỗ trợ Sacombank và ACB (tiền vào, tiền ra). Mỗi ngân hàng là một parser riêng nên có thể bổ sung thêm.</li>
+            <li><strong>Nguồn mail và lưu trữ:</strong> IMAP và SQLite. Gmail API, Microsoft Graph và Postgres nằm trong kế hoạch.</li>
+            <li><strong>Giới hạn:</strong> một instance đọc một hộp thư. Chỉ xử lý thông báo chuyển khoản, không phải công cụ "email bất kỳ thành webhook".</li>
+          </ul>
+          <div class="note"><p><b>Lưu ý.</b> Email biến động số dư chỉ là thông báo, không bảo đảm tiền đã về. Hệ thống nhận webhook phải tự đối soát số tiền.</p></div>
+
+    <h2 class="sub" id="tq-muc-luc">Các trang</h2>
+    <div class="hub">
+      <a href="bat-dau.html"><b>Bắt đầu nhanh</b><span>Từ hộp thư đến webhook đầu tiên</span></a>
+      <a href="cau-hinh.html"><b>Cấu hình</b><span>Các khoá trong config.yml, mã đơn, nhiều bên nhận</span></a>
+      <a href="webhook.html"><b>Webhook</b><span>Payload, xác minh chữ ký, thử lại</span></a>
+      <a href="cli.html"><b>CLI</b><span>Xem giao dịch và delivery, replay</span></a>
+      <a href="trien-khai.html"><b>Triển khai</b><span>Docker Compose, sao lưu, chạy không Docker</span></a>
+      <a href="giam-sat.html"><b>Giám sát</b><span>Health endpoint và cảnh báo delivery chết</span></a>
+      <a href="su-co.html"><b>Xử lý sự cố</b><span>Mail bị từ chối, webhook gửi lỗi</span></a>
+      <a href="kien-truc.html"><b>Kiến trúc</b><span>Thành phần, dữ liệu, đảm bảo khi gửi</span></a>
+      <a href="bao-mat.html"><b>Bảo mật</b><span>Mối đe doạ, dữ liệu lưu, checklist</span></a>
+    </div>
+
+    <div class="next">
+      <span></span>
+      <a class="r" href="bat-dau.html"><small>Tiếp</small>Bắt đầu nhanh</a>
+    </div>
+  </main>
+</div>
+
+<div class="pal" hidden role="dialog" aria-modal="true" aria-label="Tìm trong tài liệu">
+  <div class="pal-box">
+    <input class="pal-in" type="text" placeholder="Tìm mục trong tài liệu" aria-label="Tìm" autocomplete="off" spellcheck="false">
+    <ul class="pal-list" role="listbox"></ul>
+  </div>
+</div>
+
+<script src="search.js"></script>
+<script src="../app.js"></script>
+</body>
+</html>

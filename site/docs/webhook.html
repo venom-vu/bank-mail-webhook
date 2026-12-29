@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Webhook | Tài liệu bank-mail-webhook</title>
+<meta name="description" content="POST JSON tới URL đã cấu hình, kèm header X-BMW-Signature và X-BMW-Event: bank.transaction:">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23c2f34f'/%3E%3Crect x='4' y='4' width='3' height='8' fill='%230c1100'/%3E%3C/svg%3E">
+<script>
+  document.documentElement.classList.add('js');
+  try { var t = localStorage.getItem('bmw-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hdr">
+  <div class="wrap">
+    <a class="brand" href="../">bank-mail-webhook</a>
+    <nav class="nav" aria-label="Chính">
+      <a href="../">Trang chủ</a>
+      <a href="./" aria-current="page">Tài liệu</a>
+    </nav>
+    <div class="hdr-r">
+      <button type="button" class="menu-btn" data-menu>Mục lục</button>
+      <button type="button" class="search" data-open-palette aria-label="Tìm trong tài liệu"><span>Tìm</span><kbd>Ctrl K</kbd></button>
+      <a href="https://github.com/venom-vu/bank-mail-webhook">GitHub</a>
+      <button type="button" data-theme-toggle aria-label="Đổi giao diện sáng/tối"></button>
+    </div>
+  </div>
+</header>
+
+<div class="docs">
+  <nav class="side" aria-label="Mục lục">
+    <h4>BẮT ĐẦU</h4>
+    <a href="index.html">Tổng quan</a>
+    <a href="bat-dau.html">Bắt đầu nhanh</a>
+    <h4>SỬ DỤNG</h4>
+    <a href="cau-hinh.html">Cấu hình</a>
+    <a href="webhook.html" class="on" aria-current="page">Webhook</a>
+    <a class="sub" href="#wh-request">Request</a>
+    <a class="sub" href="#wh-chu-ky">Xác minh chữ ký</a>
+    <a class="sub" href="#wh-retry">Thử lại và dead-letter</a>
+    <a href="cli.html">CLI</a>
+    <h4>VẬN HÀNH</h4>
+    <a href="trien-khai.html">Triển khai</a>
+    <a href="giam-sat.html">Giám sát</a>
+    <a href="su-co.html">Xử lý sự cố</a>
+    <h4>HỆ THỐNG</h4>
+    <a href="kien-truc.html">Kiến trúc</a>
+    <a href="bao-mat.html">Bảo mật</a>
+  </nav>
+
+  <main class="doc">
+    <header>
+      <span class="idx">SỬ DỤNG</span>
+      <h1>Webhook</h1>
+    </header>
+
+    <h2 class="sub" id="wh-request">Request</h2>
+          <p><code>POST</code> JSON tới URL đã cấu hình, kèm header <code>X-BMW-Signature</code> và <code>X-BMW-Event: bank.transaction</code>:</p>
+          <div class="code"><pre><code>{
+  "type": "bank.transaction",
+  "txn_id": "010e01a2...@ap-southeast-1.amazonses.com",
+  "bank": "sacombank",
+  "direction": "in",
+  "amount": 3000,
+  "currency": "VND",
+  "content": "ORD123456",
+  "matched_code": "ORD123456",
+  "account_suffix": "2004",
+  "occurred_at": "2026-12-20T12:38:00+07:00",
+  "received_at": "2026-12-20T05:00:00.000Z",
+  "source_ref": "&lt;010e01a2...@ap-southeast-1.amazonses.com&gt;"
+}</code></pre></div>
+          <div class="tw"><table>
+            <thead><tr><th>Trường</th><th>Ghi chú</th></tr></thead>
+            <tbody>
+              <tr><td><code>txn_id</code></td><td>Mã giao dịch của ngân hàng nếu mail có, không thì <code>Message-ID</code>. <strong>Dùng để chống trùng.</strong></td></tr>
+              <tr><td><code>amount</code></td><td>Số nguyên theo đơn vị nhỏ nhất của tiền tệ (VND không có đơn vị phụ)</td></tr>
+              <tr><td><code>content</code></td><td>Phần nội dung khách nhập, đã bỏ các mã ngân hàng tự thêm. Là văn bản không đáng tin</td></tr>
+              <tr><td><code>matched_code</code></td><td>Kết quả của <code>pattern</code>, hoặc <code>null</code></td></tr>
+              <tr><td><code>account_suffix</code></td><td>Chỉ 4 số cuối</td></tr>
+              <tr><td><code>occurred_at</code></td><td>Giờ in trong mail, hiểu theo UTC+7</td></tr>
+              <tr><td><code>raw_content</code></td><td>Chỉ có khi <code>includeRaw</code>: nội dung gốc, có thể chứa tên người gửi</td></tr>
+            </tbody>
+          </table></div>
+
+          <h2 class="sub" id="wh-chu-ky">Xác minh chữ ký</h2>
+          <p>Header có dạng <code>t=&lt;unix&gt;,v1=&lt;hex&gt;</code>, với <code>v1 = HMAC-SHA256(secret, "&lt;t&gt;." + raw body)</code>. Hãy xác minh trên <strong>byte thô</strong> (không phải JSON đã serialize lại), so sánh theo thời gian hằng số và từ chối timestamp cũ quá vài phút. Mỗi lần thử lại đều được ký mới.</p>
+          <div class="tabs" data-tabs>
+            <div class="tab-list" role="tablist">
+              <button type="button" role="tab" aria-selected="true" data-t="node">Node.js</button>
+              <button type="button" role="tab" aria-selected="false" data-t="py">Python</button>
+            </div>
+            <div class="tab-panel" data-p="node"><div class="code"><pre><code>import { createHmac, timingSafeEqual } from 'node:crypto';
+
+export function verify(secret, header, rawBody, toleranceSeconds = 300) {
+  const m = /^t=(\d+),v1=([0-9a-f]{64})$/.exec(header ?? '');
+  if (!m) return false;
+  if (Math.abs(Date.now() / 1000 - Number(m[1])) &gt; toleranceSeconds) return false;
+  const expected = createHmac('sha256', secret).update(`${m[1]}.`).update(rawBody).digest();
+  return timingSafeEqual(expected, Buffer.from(m[2], 'hex'));
+}</code></pre></div></div>
+            <div class="tab-panel" data-p="py" hidden><div class="code"><pre><code>import hashlib
+import hmac
+import time
+
+def verify(secret: str, header: str, raw_body: bytes, tolerance: int = 300) -&gt; bool:
+    try:
+        parts = dict(p.split("=", 1) for p in header.split(","))
+        t, v1 = int(parts["t"]), parts["v1"]
+    except (KeyError, ValueError):
+        return False
+    if abs(time.time() - t) &gt; tolerance:
+        return False
+    expected = hmac.new(secret.encode(), f"{t}.".encode() + raw_body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, v1)</code></pre></div></div>
+          </div>
+
+          <h2 class="sub" id="wh-retry">Thử lại và dead-letter</h2>
+          <ul>
+            <li><code>2xx</code> là xác nhận. Hãy trả nhanh và làm việc chậm bất đồng bộ.</li>
+            <li><code>408</code>, <code>425</code>, <code>429</code>, <code>5xx</code>, timeout và lỗi mạng được thử lại sau <code>baseDelaySeconds × 2^(n-1)</code> (±20%, tối đa 6 giờ). Mặc định: 30 giây, 1, 2, 4, 8, 16, 32 phút, rồi delivery <strong>chết</strong>.</li>
+            <li>Mọi <code>4xx</code> khác và mọi redirect (không bao giờ được theo) chết ngay.</li>
+            <li>Delivery chết vẫn nằm trong database. Gửi lại bằng <code>replay</code> (<a href="cli.html">CLI</a>).</li>
+            <li>Việc gửi là <strong>ít nhất một lần</strong>: bên nhận phải chống trùng theo <code>txn_id</code>.</li>
+          </ul>
+
+    <div class="next">
+      <a href="cau-hinh.html"><small>Trước</small>Cấu hình</a>
+      <a class="r" href="cli.html"><small>Tiếp</small>CLI</a>
+    </div>
+  </main>
+</div>
+
+<div class="pal" hidden role="dialog" aria-modal="true" aria-label="Tìm trong tài liệu">
+  <div class="pal-box">
+    <input class="pal-in" type="text" placeholder="Tìm mục trong tài liệu" aria-label="Tìm" autocomplete="off" spellcheck="false">
+    <ul class="pal-list" role="listbox"></ul>
+  </div>
+</div>
+
+<script src="search.js"></script>
+<script src="../app.js"></script>
+</body>
+</html>
