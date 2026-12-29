@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "imapflow": "^2.15.1",
-    "mailauth": "^8.2.1",
+    "mailauth": "^8.2.4",
     "mailparser": "^3.15.6",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
