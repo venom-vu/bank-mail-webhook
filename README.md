@@ -1,5 +1,7 @@
 # bank-mail-webhook
 
+**English** | [Tiếng Việt](README.vi.md)
+
 Self-hosted, free service that reads your bank's **balance-change e-mails**, extracts the transaction and sends a **signed webhook** to your own system. It lets you automate "pay by bank transfer / QR" flows without a paid bank API, as a free and self-controlled alternative to services such as SePay or Casso.
 
 > Not affiliated with any bank. A balance e-mail is a notification, not a settlement guarantee: your receiving system should still decide how to treat the amount (see [Security](SECURITY.md)).
